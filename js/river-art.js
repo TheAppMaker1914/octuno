@@ -1,5 +1,5 @@
 /* Landelijke vormgeving van de rivieren. Neutrale water-, steen-, brug- en
- * havenafbeeldingen blijven gedeeld; de Engelse wereld heeft eigen landkunst.
+ * havenafbeeldingen blijven gedeeld; alle vormgegeven taalwerelden hebben eigen landkunst.
  * Het landschap heeft geen invloed op vragen, scores of ontgrendeling. */
 (function(root){
     "use strict";
@@ -10,12 +10,63 @@
         work:{region:"Engelse steden",color:"#b7b1a3",preview:"terraces",sprites:["terraces","station","office","factory","shop","bus","viaduct","town-hall","phone-box"],landmarks:["terraces","station","office","factory","shop","town-hall","viaduct","bus"],details:["phone-box","bus","shop"]},
         leisure:{region:"Engelse dorpen",color:"#94b86d",preview:"cottages",sprites:["cottages","pub","cricket","church","tearoom","thatched-cottage","village-green","football","allotment"],landmarks:["cottages","pub","cricket","church","tearoom","thatched-cottage","village-green","football","allotment"],details:["village-green","allotment","thatched-cottage"]}
     };
+    // Iedere nieuwe rivier heeft een eigen grondtegel en vier afzonderlijke
+    // herkenningspunten; neutrale water- en brugassets blijven gedeeld.
+    const newArt={
+        de:{folder:"german",rivers:[
+            ["Beiers landschap","#87a65d",["hills","farmhouse","castle","maypole"]],
+            ["Duits binnenland","#9caf66",["mountains","village","castle","vineyard"]],
+            ["Duitse steden","#b7aba0",["town-hall","station","tram","houses"]],
+            ["Duitse wintersport","#d8e9f1",["ski-slope","chalet","firs","snowman"]]
+        ]},
+        fr:{folder:"french",rivers:[
+            ["Franse wijngaarden","#a4b96c",["vineyard","estate","village","grapes"]],
+            ["Franse kust","#e3d2a4",["bay","beach","lighthouse","boats"]],
+            ["Parijs","#b4a9a0",["eiffel-tower","boulevard","metro","arc"]],
+            ["Franse Alpen","#d5e7ee",["peaks","chalet","cable-car","firs"]]
+        ]},
+        es:{folder:"spanish",rivers:[
+            ["Spaans binnenland","#c7a86a",["hills","windmills","village","olive-grove"]],
+            ["Spaanse kust","#ead3a0",["beach","coastal-village","lighthouse","umbrellas"]],
+            ["Barcelona","#c4ac96",["cathedral","modernist-house","mosaic-park","tram"]],
+            ["Spaanse eilanden","#a7a667",["volcano","cove","palms","village"]]
+        ]},
+        pt:{folder:"portuguese",rivers:[
+            ["Portugees binnenland","#b5b16b",["vineyards","cork-oaks","village","castle"]],
+            ["Portugese kust","#e5c28c",["cliffs","beach","lighthouse","harbor"]],
+            ["Portugese steden","#bab7ac",["tram","townhouses","station","tiles"]],
+            ["Portugese watersport","#c9d5af",["surfing","surf-school","windsurf","paddleboard"]]
+        ]},
+        sv:{folder:"swedish",rivers:[
+            ["Zweeds binnenland","#a0b875",["farmhouse","birches","countryside","windmill"]],
+            ["Zweedse bossen en meren","#709960",["forest","lake","cabin","canoe"]],
+            ["Stockholm","#b5b1aa",["old-town","city-hall","ferry","office"]],
+            ["Zweedse wintersport","#d6e8f1",["ski-slope","cabin","snowy-forest","cross-country"]]
+        ]}
+    };
+    const types=["basic","holiday","work","leisure"];
     function get(language,id){
-        if(language!=="en"||!Object.prototype.hasOwnProperty.call(themes,id))return null;
-        const theme=themes[id], directory=base+id+"/";
-        return {...theme,id,directory,ground:directory+"ground.png",previewPath:directory+theme.preview+".png"};
+        const index=types.indexOf(id);
+        if(index<0)return null;
+        let theme,world;
+        if(language==="en"){
+            theme=themes[id];world=base;
+        }else if(Object.prototype.hasOwnProperty.call(newArt,language)){
+            const {folder,rivers}=newArt[language];
+            const [region,color,sprites]=rivers[index];
+            theme={region,color,sprites,preview:sprites[0],landmarks:sprites,details:[sprites[2],sprites[3],sprites[1]]};
+            world="assets/worlds/"+folder+"/rivers/";
+        }else return null;
+        const directory=world+id+"/";
+        return {...theme,id,directory,ground:directory+"ground-tile.png",previewPath:directory+theme.preview+".png",
+            swimmer:world+"octuno-swim.png",
+            // In de vijf nieuwe werelden bestaat iedere eigen eindstad uit
+            // twee oeverclusters met een volkomen transparant stadskanaal.
+            // De Engelse eindstad heeft haar oorspronkelijke ingebakken water.
+            openCanal:language!=="en",
+            finalCity:language==="en"?world+"final-city.png":directory+"final-city.png"};
     }
-    // Ook vergrendelde Engelse rivieren blijven als kijkkaart beschikbaar.
+    // Ook lege of vergrendelde vormgegeven rivieren blijven als kijkkaart beschikbaar.
     // Een voorvertoning is nadrukkelijk geen ontgrendelde cursus.
     function access(language,river,unlocked){
         if(!river)return "locked";

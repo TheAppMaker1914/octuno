@@ -413,7 +413,7 @@ test("alle 30 samenvattingen en riviertoetsen: geen identieke gegenereerde vraag
 test("taalkeuze: Engels en Italiaans hebben eigen routes en opgeslagen voortgang",()=>{
     const a=init(["it-001"]);
     assert.equal(a.get("activeAppPage"),"languages");
-    assert.equal(a.ids.get("languageList").querySelectorAll("button").length,2);
+    assert.equal(a.ids.get("languageList").querySelectorAll("button").length,7);
     assert.equal(a.get("activeLanguage"),"it");
     function chooseLanguage(name){
         a.c.showPage("languages");
@@ -731,4 +731,391 @@ test("feedbackformulier vereist naam en geldig e-mailadres, les blijft optioneel
     assert.ok(name.includes('pattern='));
     assert.ok(email&&/\brequired\b/.test(email)&&email.includes('type="email"')&&email.includes('name="contact_email"'));
     assert.ok(lesson&& !/\brequired\b/.test(lesson)&&lesson.includes('name="les"'));
+});
+
+test("vijf volledige nieuwe cursussen zijn selecteerbaar met eigen presentatie en gescheiden voortgang",()=>{
+    const a=init(["it-001"],false,{octuno_en_progress_v1:JSON.stringify(["en-001"])});
+    const names={de:["Duits","german"],fr:["Frans","french"],es:["Spaans","spanish"],pt:["Portugees","portuguese"],sv:["Zweeds","swedish"]};
+    const png=f=>assert.equal(fs.readFileSync(path.join(base,f)).subarray(0,8).toString("hex"),"89504e470d0a1a0a",f);
+    assert.equal(a.ids.get("languageList").querySelectorAll("button").length,7);
+    png("assets/branding/flags-background.png");
+    assert.match(read("css/languages.css"),/\.world-chooser \.world-header\s*\{[^}]*flags-background\.png/);
+    // Alleen de actieve cursus wordt opgebouwd.
+    assert.deepEqual(Array.from(a.get("Object.keys(compiledCourses)")),["it"]);
+    for(const [id,[name,folder]] of Object.entries(names)){
+        a.c.showPage("languages");
+        const button=a.ids.get("languageList").querySelectorAll("button").find(b=>b.getAttribute("aria-label")===name+" kiezen");
+        assert.ok(button,id);assert.ok(button.textContent.includes("65 lessen"),id);
+        button.click();
+        assert.equal(a.get("activeLanguage"),id);
+        assert.equal(a.lessons.length,95,id);
+        assert.equal(a.get("completedLessons.length"),0);
+        const dir="assets/worlds/"+folder+"/";
+        assert.equal(a.ids.get("worldLogo").src,dir+"logo.png");
+        assert.equal(a.ids.get("welcomeMascot").src,dir+"octuno.png");
+        assert.ok(a.document.body.classList.contains("world-"+folder));
+        assert.equal(a.ids.get("homeCourseButton").textContent,"Verder leren");
+        assert.ok(a.ids.get("homeCourseNotice").textContent.includes("testfase"));
+        a.c.showPage("progress");
+        assert.ok(a.ids.get("progressDetail").textContent.replace(/\s+/g," ").includes("0 van de 95"));
+        assert.equal(a.store.has("octuno_"+id+"_progress_v1"),false);
+        for(const file of ["logo.png","octuno.png","background.png","rivers/octuno-swim.png"])png(dir+file);
+        png("assets/flags/"+id+".png");
+        // Sluit een werkelijke les af via de interactieve knoppen.
+        a.c.openLesson(0);
+        assert.equal(a.host.dataset.phase,"theory",id);
+        const {practice,exam}=a.E.adapt(a.lessons[0]);
+        a.click("Start oefenen");for(const q of practice)a.feed(q);
+        a.click("Start eindtoets");for(const q of exam)a.feed(q);
+        assert.equal(a.host.dataset.phase,"result",id);
+        assert.ok(a.host.textContent.includes("100%"),id);
+        assert.equal(a.host.children[a.host.children.length-1],a.host.querySelector(".oe-actions"),id);
+        assert.deepEqual(JSON.parse(a.store.get("octuno_"+id+"_progress_v1")),[id+"-001"]);
+    }
+    a.c.selectLanguage("en");assert.equal(a.lessons.length,95);assert.deepEqual(Array.from(a.get("completedLessons")),[0]);
+    a.c.selectLanguage("it");assert.equal(a.lessons.length,95);assert.deepEqual(Array.from(a.get("completedLessons")),[0]);
+    for(const id of Object.keys(names)){
+        a.c.selectLanguage(id);assert.deepEqual(Array.from(a.get("completedLessons")),[0],id);
+    }
+    assert.deepEqual(a.errors,[]);
+});
+
+test("alle twintig nieuwe rivierkaarten tonen speelbare lesstenen in testmodus en eigen kunst",()=>{
+    const a=init([],true,{octuno_active_language_v1:"de"});
+    const {createRiverDOM}=require("./river-preview-fixture");
+    const browser=createRiverDOM();a.c.document=browser.document;
+    a.c.MutationObserver=class{observe(){} disconnect(){}};
+    a.c.cancelAnimationFrame=()=>{};a.c.matchMedia=()=>({matches:true});
+    vm.runInContext(read("js/river-map.js"),a.c,{filename:"js/river-map.js"});
+    browser.start();
+    const map=()=>browser.document.getElementById("riverMap");
+    const notice=()=>browser.document.getElementById("riverEmptyNotice");
+    const png=f=>assert.equal(fs.readFileSync(path.join(base,f)).subarray(0,8).toString("hex"),"89504e470d0a1a0a",f);
+    const regions={
+        de:["Beiers landschap","Duits binnenland","Duitse steden","Duitse wintersport"],
+        fr:["Franse wijngaarden","Franse kust","Parijs","Franse Alpen"],
+        es:["Spaans binnenland","Spaanse kust","Barcelona","Spaanse eilanden"],
+        pt:["Portugees binnenland","Portugese kust","Portugese steden","Portugese watersport"],
+        sv:["Zweeds binnenland","Zweedse bossen en meren","Stockholm","Zweedse wintersport"]
+    };
+    const seen=new Set(),art=a.c.OctunoRiverArt;
+    for(const [lang,labels] of Object.entries(regions)){
+        a.get(`setCourse("${lang}")`);a.c.octunoResetRiverForLanguage();
+        assert.equal(a.lessons.length,95);
+        assert.equal(a.get("riverRoutes.length"),4);
+        for(const [i,id] of ["basic","holiday","work","leisure"].entries()){
+            const river=a.get(`riverRoutes.find(r=>r.id==="${id}")`);
+            assert.equal(art.access(lang,river,true),"play");
+            assert.equal(a.c.riverUnlocked(river),true);
+            if(i>0){
+                browser.document.getElementById("riverSwitchButton").click();
+                const button=browser.document.getElementById("riverChooser").querySelectorAll("button").find(b=>b.dataset.riverId===id);
+                assert.ok(button&&!button.disabled);button.click();
+            }
+            const theme=art.get(lang,id);
+            assert.equal(theme.region,labels[i]);
+            assert.equal(a.c.octunoActiveRiver,id);assert.equal(map().dataset.riverPreview,undefined);
+            assert.equal(map().dataset.riverRegion,labels[i]);assert.equal(map().hidden,false);
+            assert.equal(map().querySelectorAll(".river-location").length,id==="basic"?29:22,lang+" "+id);
+            assert.equal(map().querySelector("#riverGrassTexture image").getAttribute("href"),theme.ground);
+            assert.equal(notice().hidden,true);
+            const landmarks=map().querySelectorAll("#riverLandmarks image");
+            assert.ok(landmarks.length>=8,lang+" "+id+" herkenningspunten");
+            assert.ok(landmarks.every(n=>n.getAttribute("href").startsWith(theme.directory)));
+            for(const img of map().querySelectorAll("image"))png(img.getAttribute("href"));
+            // De eindstad heeft altijd een afbeelding, ook in de drie
+            // themarivieren. De doorgang volgt de echte water-middenlijn.
+            const city=map().querySelector("#riverFinalCity");
+            assert.ok(city,lang+" "+id+" eindstad");
+            assert.equal(city.getAttribute("data-open-canal"),"true");
+            assert.equal(Number(city.getAttribute("x")),5);
+            assert.equal(Number(city.getAttribute("width")),350);
+            const banks=city.querySelectorAll("svg");
+            assert.equal(banks.length,2,lang+" "+id+" twee oevers");
+            for(const [bank,originalX,newX] of [[banks[0],0,18],[banks[1],235,217]]){
+                assert.equal(bank.getAttribute("viewBox"),originalX+" 0 115 228");
+                assert.equal(bank.getAttribute("overflow"),"hidden");
+                assert.equal(+bank.getAttribute("x"),newX);
+                assert.equal(+bank.getAttribute("width"),115);
+                assert.equal(+bank.getAttribute("height"),228);
+                const artwork=bank.querySelector("image");
+                assert.equal(artwork.getAttribute("href"),theme.finalCity);
+                assert.equal(+artwork.getAttribute("width"),350);
+                assert.equal(+artwork.getAttribute("height"),228);
+            }
+            const leftCanal=+city.getAttribute("x") + +banks[0].getAttribute("x") + +banks[0].getAttribute("width");
+            const rightCanal=+city.getAttribute("x") + +banks[1].getAttribute("x");
+            assert.deepEqual([leftCanal,rightCanal],[138,222],lang+" "+id+" compactere doorgang");
+            assert.equal(rightCanal-leftCanal,84,lang+" "+id+" 30% minder tussenruimte");
+            const cityY=+city.getAttribute("y"),cityH=+city.getAttribute("height");
+            const path=map().querySelector("#riverCenterLine"),length=path.getTotalLength();
+            const riverLocation=river.route.length;
+            const finalPoint=path.getPointAtLength(length*riverLocation/(riverLocation+1));
+            assert.ok(Math.abs(finalPoint.x-180)<.01,lang+" "+id+" middelpunt "+finalPoint.x);
+            assert.ok(finalPoint.y>=cityY&&finalPoint.y<=cityY+cityH);
+            let samples=0;
+            for(let d=Math.max(0,length-600);d<=length;d+=2){
+                const pt=path.getPointAtLength(d);
+                if(pt.y<cityY||pt.y>cityY+cityH)continue;
+                samples++;
+                assert.ok(Math.abs(pt.x-180)<.01,lang+" "+id+" rivier buiten kanaal bij "+pt.y);
+                // De stadsrand staat dichter bij het water en mag de
+                // buitenste oeverstenen raken. De middelste 84 eenheden
+                // blijven vrij; de gehele vrije zone ligt binnen het water.
+                assert.ok(pt.x-49<=leftCanal&&pt.x+49>=rightCanal,lang+" "+id+" water niet in kanaal");
+                assert.ok(pt.x-leftCanal>=41.99&&rightCanal-pt.x>=41.99,lang+" "+id+" kanaal niet vrij");
+                assert.deepEqual(a.c.riverCityPoint(map(),pt),pt);
+            }
+            assert.ok(samples>80,lang+" "+id+" onvoldoende kanaalmonsters");
+            const finalButton=map().querySelectorAll(".river-location").find(b=>+b.dataset.lessonIndex===a.lessons.indexOf(river.route.at(-1)));
+            assert.ok(finalButton,lang+" "+id+" eindproefknop");
+            assert.ok(Math.abs(parseFloat(finalButton.style.left)-50)<.001,lang+" "+id+" knop in het water");
+            seen.add(theme.ground);
+            assert.equal(a.get("completedLessons.length"),0);
+            assert.equal(a.store.has("octuno_"+lang+"_progress_v1"),false);
+        }
+    }
+    assert.equal(seen.size,20);
+    assert.deepEqual(a.errors,[]);
+});
+
+// Alle opdrachten, ook optionele alternatieve antwoorden en fouten, gaan
+// via dezelfde score- en sessie-engine als de app. Deze test is snel
+// genoeg om ook bij iedere Android-build uit te voeren.
+test("325 nieuwe lessen en 150 proeven en herhalingen volledig doorlopen en gecontroleerd",()=>{
+    const a=init([],true),N=a.E.normalize;
+    const counts={regular:0,review:0,checkpoint:0,final:0};
+    for(const lang of ["de","fr","es","pt","sv"]){
+        a.get(`setCourse("${lang}")`);
+        assert.equal(a.get("PASS_PERCENT"),70);
+        assert.deepEqual(Array.from(a.get("riverRoutes.map(r=>r.route.length)")),[29,22,22,22]);
+        assert.equal(new Set(a.lessons.map(l=>l.id)).size,95);
+        assert.deepEqual(new Set(a.lessons.map(l=>l.id)),new Set(a.get(`[...courseIds(courses.${lang})]`)));
+        for(const l of a.lessons){
+            assert.ok(l.id.startsWith(lang+"-"),l.id);
+            const session=new a.E.Session(l);
+            const regular=!l.type;
+            if(regular){
+                counts.regular++;
+                assert.equal(session.practice.length,12,l.id);
+                assert.equal(session.exam.length,17,l.id);
+                assert.equal(session.total,20,l.id);
+                assert.ok(l.planWords.length>=9,l.id);
+                assert.ok(l.content.includes("Zo bouw je zelf een zin")&&l.content.includes("Oefenzinnen met uitspraak"),l.id);
+                assert.ok(new Set(session.exam.map(q=>q.type)).size>=7,l.id);
+                assert.ok(l.planWords.every(w=>w.pron&&w.language===lang),l.id);
+                const theory=N(l.content.replace(/<[^>]+>/g," ").replace(/&#39;|&apos;/g,"'").replace(/&amp;/g,"&").replace(/&quot;/g,'"'));
+                for(const q of [...session.practice,...session.exam]){
+                    assert.ok(!q.direction?.includes("Italiaans")&&!q.prompt.includes("Italiaans"),l.id+" "+q.prompt);
+                    if(q.type==="choice"||q.type==="dialogue")assert.equal(q.options.length,4,l.id+" "+q.id);
+                    for(const m of q.material){
+                        assert.equal(m.language,lang);
+                        assert.ok(theory.includes(N(m.target)),l.id+" niet behandeld: "+m.target);
+                        assert.ok(theory.includes(N(m.nl)),l.id+" niet behandeld: "+m.nl);
+                    }
+                }
+            }else if(l.type==="review"){
+                counts.review++;assert.equal(session.practice.length,8,l.id);assert.equal(session.exam.length,16,l.id);
+                assert.ok(l.content.includes("Onthoud:")&&l.content.includes("Voorbeeld:"),l.id);
+            }else if(l.isRiverFinal){
+                counts.final++;assert.equal(session.exam.length,l.riverId==="basic"?70:55,l.id);
+            }else{
+                counts.checkpoint++;assert.equal(session.exam.length,25,l.id);
+            }
+            session.start();
+            while(session.phase==="practice"){session.submit(answer(session.question));assert.ok(session.next(),l.id);}
+            assert.ok(session.startExam(),l.id);
+            while(session.phase==="exam"){
+                const q=session.question;
+                if(q.typoReject?.length&&q.accepted)
+                    for(const wrong of q.typoReject)if(!q.accepted.some(x=>N(x)===N(wrong)))assert.equal(a.E.evaluate(q,wrong).earned,0,l.id+" bekende grammaticale fout");
+                if(q.accepted&&q.type!=="order")
+                    for(const alternative of q.accepted)assert.equal(a.E.evaluate(q,alternative).earned,1,l.id+" alternatief "+alternative);
+                session.submit(answer(q));session.next();
+            }
+            assert.equal(session.score.percent,100,l.id);
+            assert.equal(session.score.passed,true,l.id);
+        }
+    }
+    assert.deepEqual(counts,{regular:325,review:65,checkpoint:65,final:20});
+    assert.deepEqual(a.errors,[]);
+});
+
+test("nieuwe cursussen ontgrendelen themarivieren na de eigen Basisrivier, niet na andere talen",()=>{
+    const a=init();
+    for(const lang of ["de","fr","es","pt","sv"]){
+        a.c.selectLanguage(lang);
+        assert.equal(a.get("riverUnlocked(riverRoutes[0])"),true,lang);
+        for(const id of ["holiday","work","leisure"]){
+            const r=a.get(`riverRoutes.find(r=>r.id==="${id}")`);
+            assert.equal(a.c.riverUnlocked(r),false,lang+" "+id);
+            assert.equal(a.c.OctunoRiverArt.access(lang,r,false),"preview");
+        }
+        const ids=a.lessons.filter(l=>l.riverId==="basic").map(l=>l.id);
+        a.store.set("octuno_"+lang+"_progress_v1",JSON.stringify(ids));
+        a.c.selectLanguage("it");a.c.selectLanguage(lang);
+        assert.equal(a.get("completedLessons.length"),29,lang);
+        for(const id of ["holiday","work","leisure"]){
+            const r=a.get(`riverRoutes.find(r=>r.id==="${id}")`);
+            assert.equal(a.c.riverUnlocked(r),true,lang+" "+id);
+            assert.equal(a.c.OctunoRiverArt.access(lang,r,true),"play");
+            assert.equal(a.c.isUnlocked(a.lessons.indexOf(r.route[0])),true,lang+" "+id);
+        }
+    }
+    a.c.selectLanguage("it");
+    assert.equal(a.get("completedLessons.length"),0);
+    assert.deepEqual(a.errors,[]);
+});
+
+// Controleer de daadwerkelijk opgeslagen PNG-pixels, zonder externe packages.
+test("alle 28 riviergrondtegels zijn kleiner en sluiten aan beide assen naadloos aan",()=>{
+    const a=init(),art=a.c.OctunoRiverArt;
+    const tiles=[
+        "assets/worlds/italian/rivers/tuscany/terrain/grass-tile.png",
+        "assets/worlds/italian/rivers/holiday/terrain/sand-shells-tile.png",
+        "assets/worlds/italian/rivers/work/terrain/work-paving-tile.png",
+        "assets/worlds/italian/rivers/leisure/terrain/leisure-park-tile.png",
+    ];
+    for(const lang of ["en","de","fr","es","pt","sv"])
+        for(const river of ["basic","holiday","work","leisure"])
+            tiles.push(art.get(lang,river).ground);
+    assert.equal(new Set(tiles).size,28);
+    const inflate=require("node:zlib").inflateSync;
+    const paeth=(a,b,c)=>{
+        const p=a+b-c,pa=Math.abs(p-a),pb=Math.abs(p-b),pc=Math.abs(p-c);
+        return pa<=pb&&pa<=pc?a:pb<=pc?b:c;
+    };
+    for(const file of tiles){
+        const png=fs.readFileSync(path.join(base,file));
+        const w=png.readUInt32BE(16),h=png.readUInt32BE(20);
+        assert.equal(w,288,file);
+        assert.equal(h,file.includes("/italian/")&&!file.includes("/tuscany/")?288:192,file);
+        // 8 bits per kanaal, ondoorzichtig RGB, zonder interlace.
+        assert.deepEqual([png[24],png[25],png[28]],[8,2,0],file);
+        const idat=[];
+        for(let i=8;i<png.length;){
+            const len=png.readUInt32BE(i),type=png.toString("ascii",i+4,i+8);
+            if(type==="IDAT")idat.push(png.subarray(i+8,i+8+len));
+            i+=len+12;
+        }
+        const raw=inflate(Buffer.concat(idat)),stride=w*3,decoded=Buffer.alloc(stride*h);
+        assert.equal(raw.length,(stride+1)*h,file);
+        for(let y=0;y<h;y++){
+            const start=y*(stride+1),filter=raw[start];
+            assert.ok(filter<=4,file);
+            for(let x=0;x<stride;x++){
+                const i=y*stride+x,l=x>=3?decoded[i-3]:0,u=y?decoded[i-stride]:0,
+                    ul=y&&x>=3?decoded[i-stride-3]:0;
+                decoded[i]=(raw[start+1+x]+[0,l,u,Math.floor((l+u)/2),paeth(l,u,ul)][filter])&255;
+            }
+        }
+        assert.ok(decoded.subarray(0,stride).equals(decoded.subarray((h-1)*stride)),file+" boven/onder");
+        for(let y=0;y<h;y++){
+            const i=y*stride;
+            assert.ok(decoded.subarray(i,i+3).equals(decoded.subarray(i+stride-3,i+stride)),file+" links/rechts");
+            for(let x=0;x<w/2;x++){
+                const j=i+x*3,k=i+(w-1-x)*3;
+                assert.ok(decoded[j]===decoded[k]&&decoded[j+1]===decoded[k+1]&&decoded[j+2]===decoded[k+2],file+" halve grondtegel");
+            }
+        }
+        for(let y=0;y<h/2;y++)
+            assert.ok(decoded.subarray(y*stride,(y+1)*stride).equals(decoded.subarray((h-1-y)*stride,(h-y)*stride)),file+" halve grondtegel verticaal");
+        assert.ok(new Set(decoded).size>16,file+" bevat werkelijk terreintextuur");
+    }
+    const map=read("js/river-map.js");
+    for(const file of tiles.slice(0,4))
+        assert.ok(map.includes(path.basename(file)),file+" wordt gebruikt");
+    assert.equal(read("app/src/main/assets/js/river-map.js"),map);
+    assert.equal(read("app/src/main/assets/js/river-art.js"),read("js/river-art.js"));
+});
+
+test("alle 475 nieuwe lesonderdelen speelbaar via echte lesknoppen in DOM-fixture",()=>{
+    const a=init([],true);
+    for(const lang of ["de","fr","es","pt","sv"]){
+        a.c.selectLanguage(lang);
+        for(const [i,l] of a.lessons.entries()){
+            const {practice,exam}=a.E.adapt(l);
+            a.c.openLesson(i);
+            assert.equal(a.host.dataset.phase,"theory",l.id);
+            if(practice.length){
+                a.click("Start oefenen");
+                for(const q of practice){try{a.feed(q);}catch(error){throw new Error(l.id+" oefening "+q.id,{cause:error});}}
+            }else a.click("Verder naar de toets");
+            a.click("Start eindtoets");
+            for(const q of exam){try{a.feed(q);}catch(error){throw new Error(l.id+" toets "+q.id,{cause:error});}}
+            assert.equal(a.host.dataset.phase,"result",l.id);
+            assert.ok(a.host.textContent.includes("100%"),l.id);
+            assert.equal(a.host.querySelector(".oe-review").querySelectorAll("details").length,exam.length,l.id);
+            assert.equal(a.host.children[a.host.children.length-1],a.host.querySelector(".oe-actions"),l.id);
+        }
+        assert.equal(a.store.has("octuno_"+lang+"_progress_v1"),false,lang+" testmodus mag niet opslaan");
+        assert.equal(a.get("completedLessons.length"),95,lang+" voortgang blijft alleen in het geheugen");
+    }
+    assert.deepEqual(a.errors,[]);
+});
+
+test("getallen en kleine typefouten in vijf nieuwe talen hebben duidelijke prompts en punten",()=>{
+    const a=init([],true);
+    const examples={de:["Schlüssel","Schlüsel"],fr:["bibliothèque","bibliothèqe"],es:["bicicleta","bicileta"],pt:["trabalho","trablho"],sv:["bibliotek","biblotek"]};
+    for(const [lang,[correct,typo]] of Object.entries(examples)){
+        a.get(`setCourse("${lang}")`);
+        const l=a.lessons[0],qs=[...l.engine.practice,...l.engine.exam];
+        const numbers=qs.filter(q=>q.prompt.startsWith("Schrijf dit getal voluit"));
+        assert.ok(numbers.length>=2,lang);
+        for(const q of numbers){
+            assert.match(q.prompt,/\n\d+$/);
+            assert.equal(a.E.evaluate(q,q.accepted[0]).earned,1);
+            assert.equal(a.E.evaluate(q,q.prompt.split("\n").at(-1)).earned,0);
+        }
+        const q={id:"typ",type:"translation",prompt:"Vertaal",accepted:[correct],answerLanguage:lang};
+        assert.equal(a.E.evaluate(q,typo).earned,.5,lang);
+        assert.equal(a.E.evaluate(q,correct).earned,1,lang);
+    }
+});
+
+
+// Lees de echte RGBA-pixels van elk eindstad-PNG. Een open kanaal mag
+// niet slechts blauw geschilderd zijn: onderliggende waterpixels moeten
+// door de hele hoogte zichtbaar blijven.
+test("20 unieke eindstad-PNG's hebben twee getekende oevers en een volledig transparant kanaal",()=>{
+    const a=init(),art=a.c.OctunoRiverArt,inflate=require("node:zlib").inflateSync;
+    const seen=new Set(),crc=new Set();
+    const paeth=(a,b,c)=>{const p=a+b-c,pa=Math.abs(p-a),pb=Math.abs(p-b),pc=Math.abs(p-c);return pa<=pb&&pa<=pc?a:pb<=pc?b:c;};
+    for(const lang of ["de","fr","es","pt","sv"]){
+        for(const river of ["basic","holiday","work","leisure"]){
+            const theme=art.get(lang,river);
+            assert.equal(theme.openCanal,true);
+            assert.ok(theme.finalCity.startsWith(theme.directory));
+            seen.add(theme.finalCity);
+            const png=fs.readFileSync(path.join(base,theme.finalCity)),w=png.readUInt32BE(16),h=png.readUInt32BE(20);
+            crc.add(require("node:crypto").createHash("sha256").update(png).digest("hex"));
+            assert.deepEqual([w,h,png[24],png[25],png[28]],[700,456,8,6,0],theme.finalCity);
+            const data=[];
+            for(let i=8;i<png.length;){
+                const len=png.readUInt32BE(i),type=png.toString("ascii",i+4,i+8);
+                if(type==="IDAT")data.push(png.subarray(i+8,i+8+len));
+                i+=len+12;
+            }
+            const raw=inflate(Buffer.concat(data)),stride=w*4,decoded=Buffer.alloc(stride*h);
+            assert.equal(raw.length,(stride+1)*h,theme.finalCity);
+            for(let y=0;y<h;y++){
+                const start=y*(stride+1),filter=raw[start];
+                for(let x=0;x<stride;x++){
+                    const i=y*stride+x,l=x>=4?decoded[i-4]:0,u=y?decoded[i-stride]:0,ul=y&&x>=4?decoded[i-stride-4]:0;
+                    decoded[i]=(raw[start+1+x]+[0,l,u,Math.floor((l+u)/2),paeth(l,u,ul)][filter])&255;
+                }
+            }
+            let left=0,right=0;
+            for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+                const alpha=decoded[y*stride+x*4+3];
+                if(x>=230&&x<470)assert.equal(alpha,0,theme.finalCity+" kanaal "+x+","+y);
+                else if(alpha>127){if(x<230)left++;else right++;}
+            }
+            assert.ok(left>20000&&right>20000,theme.finalCity+" beide oevers getekend");
+        }
+    }
+    assert.equal(seen.size,20);
+    assert.equal(crc.size,20);
+    assert.equal(art.get("en","basic").openCanal,false);
+    assert.equal(art.get("it","basic"),null);
 });

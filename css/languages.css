@@ -32,4 +32,16 @@
     .pixel-nav { gap:5px; padding-left:6px; padding-right:6px; }
     .pixel-nav button { padding-left:2px; padding-right:2px; font-size:8px; }
 }
-.world-chooser .world-header { background-image:linear-gradient(180deg,#b8d9ef 0%,#dcebf4 70%,#afc88c 70%,#85a66d 100%); }
+/* Iedere taal behoudt haar eigen landschap; op Talen wappert de hele wereld. */
+.world-chooser .world-header { background-image:url("../assets/branding/flags-background.png"); background-position:center; background-color:#c3d9e3; }
+.world-german .world-header { background-image:url("../assets/worlds/german/background.png"); background-color:#9bbf92; }
+.world-french .world-header { background-image:url("../assets/worlds/french/background.png"); background-color:#b4c995; }
+.world-spanish .world-header { background-image:url("../assets/worlds/spanish/background.png"); background-color:#d6bd82; }
+.world-portuguese .world-header { background-image:url("../assets/worlds/portuguese/background.png"); background-color:#a6bc91; }
+.world-swedish .world-header { background-image:url("../assets/worlds/swedish/background.png"); background-color:#b7d4e5; }
+.world-german .language-banner { border-color:#694f38; box-shadow:0 4px 0 #694f38; }
+.world-french .language-banner { border-color:#234b85; box-shadow:0 4px 0 #234b85; }
+.world-spanish .language-banner { border-color:#ab382a; box-shadow:0 4px 0 #ab382a; }
+.world-portuguese .language-banner { border-color:#326b4a; box-shadow:0 4px 0 #326b4a; }
+.world-swedish .language-banner { border-color:#266696; box-shadow:0 4px 0 #266696; }
+

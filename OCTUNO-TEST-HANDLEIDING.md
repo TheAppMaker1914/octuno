@@ -1,15 +1,15 @@
-# Octuno 2.0 – testversie 9 (volledige Engelse cursus en vernieuwde herhaling)
+# Octuno 2.0 – testversie 14 (compactere eindsteden)
 
 Deze versie is bedoeld voor het testen van het nieuwe lessysteem. Geen XP,
 levens, beloningen, luisteropdrachten of uitspraakherkenning toegevoegd.
 De rivieren, Italiaanse afbeeldingen, les-ID's en ondertekenworkflow zijn behouden.
-De Engelse wereld heeft nu eigen afbeeldingen.
+Alle zeven taalwerelden hebben hun eigen afbeeldingen en complete cursusroutes.
 
 ## Eerst lokaal testen, zonder GitHub te wijzigen
 
 1. Pak de hele ZIP uit in een **nieuwe map**.
 2. Open in die map `index.html` in Chrome of Edge (niet vanuit het ZIP-voorbeeld).
-3. Kies **Engels** of **Italiaans** op het taalkeuzescherm. Klik op Lessen en open de eerste steen in de Basisrivier: **Tellen van 1 tot 1000**.
+3. Kies een van de zeven talen. Klik op Lessen en open de eerste steen in de Basisrivier: **Tellen van 1 tot 1000**.
 4. Lees de uitleg, maak de begeleide opdrachten en daarna de eindtoets.
 5. Als de lokale browseropslag niet werkt met een file-URL, kan de map ook
    lokaal worden geopend via een webserver (bijv. vanuit de hoofdmap met
@@ -20,6 +20,120 @@ voortgang. Een lokaal geopende kopie heeft meestal een aparte browseropslag.
 De bestaande optionele ontwikkelaarsmodus werkt nog met dezelfde testparameter
 en het bestaande wachtwoord. In die modus worden resultaten niet meer
 opgeslagen in de echte cursusvoortgang.
+
+## Wat nieuw is in testversie 14
+
+Dezelfde twintig eindstad-PNG's uit versie 13 worden nu per oever
+afzonderlijk weergegeven. Beide stadshelften zijn 18 kaarteenheden
+naar het midden geschoven: de vrije doorgang is 84 in plaats van 120
+eenheden breed (30% compacter). De rivier en het waterpatroon zelf,
+de originele tekeningen en de posities van Octuno en de eindproefknop
+blijven ongewijzigd. De buitenste kaartlaag is even breed gebleven,
+zodat de eerder goedgekeurde decoraties niet opnieuw worden geplaatst.
+Dit geldt voor alle vier rivieren van Duits, Frans, Spaans, Portugees
+en Zweeds; Engels en Italiaans blijven ongewijzigd.
+
+## Wat nieuw is in testversie 13
+
+Duits, Frans, Spaans, Portugees en Zweeds hebben in elk van hun vier
+rivieren een eigen nieuw getekende eindstad bij de Grote rivierproef.
+De twintig PNG's hebben twee oeverclusters en een volledig transparante
+verticale doorgang. Het eigen water van de kaart en de oeverstenen lopen
+door die opening. Alleen het korte laatste stukje van de speelbare
+rivier wordt rechtgetrokken; de overige bochten, kijkkaarten en
+grondtegels blijven hetzelfde. De knop en Octuno volgen de echte
+middenlijn. Italiaans en Engels zijn niet visueel aangepast. De lessen,
+score, ontgrendeling, voortgang, feedback en APK-ondertekening blijven behouden.
+
+## Wat nieuw is in testversie 12
+
+Duits, Frans, Spaans, Portugees en Zweeds zijn nu complete testcursussen.
+Per taal zijn er 65 gewone lessen, 13 Taalhavens, 13 Brugwachtersproeven en
+4 Grote rivierproeven: 95 onderdelen per taal. De vijf nieuwe talen hebben
+dus samen 325 gewone lessen en 150 aanvullende onderdelen (475 totaal).
+
+- Basisrivier: 20 lessen, 4 Taalhavens, 4 Brugwachtersproeven en een eindproef.
+- Vakantie-, Werk- en Vrijetijdrivier: elk 15 lessen, 3 Taalhavens,
+  3 Brugwachtersproeven en een eindproef.
+- Elke gewone les bevat Nederlandstalige uitleg, woordgroepen, concrete
+  voorbeeldzinnen en uitspraakindicaties, 12 begeleide opdrachten en 17
+  toetsvragen (20 punten, koppelopdracht telt per combinatie).
+- Theorie en context worden per taal geschreven; opdrachten worden uit
+  de expliciet behandelde woordgroepen en zinsparen opgebouwd. De
+  thematische zinnen gebruiken meerdere grammaticale frames en eigen
+  dialoogvoorbeelden. Spaans volgt Spanje, Portugees volgt Portugal.
+- Bij alle talen blijft de slaaggrens 70%. Kleine typefouten kunnen een
+  half punt opleveren. Bekende verkeerde grammaticale vormen zijn fout.
+  Bij getallen staat expliciet "Schrijf dit getal voluit" als alleen een
+  getal wordt gevraagd; bij een volledige zin staat dat duidelijk erbij.
+- De voortgang wordt apart per taal lokaal opgeslagen. Bestaande Italiaanse
+  en Engelse lessen, voortgang, afbeeldingen, feedback en workflow worden
+  behouden. De nieuwe lessen worden pas opgebouwd wanneer je een taal kiest.
+- De Basisrivier is direct speelbaar. De overige rivieren zijn alvast te
+  bekijken; speel ze vrij via de Grote rivierproef van de eigen Basisrivier.
+  Gebruik de bestaande ontwikkelaarsmodus om alle lessen direct te testen.
+- De vijf nieuwe cursussen zijn testmateriaal, geen gecertificeerde of door
+  moedertaalsprekers volledig nagekeken taalcursus. Uitspraakindicaties zijn
+  gebaseerd op spellingregels en zijn vooral ondersteunend; accenten,
+  liaison, klemtoon, toonaccent en uitzonderingen kunnen afwijken.
+  Geldige alternatieve vertalingen kunnen tijdens testen nog ontbreken.
+
+Lesmateriaal: `js/lessons/multilingual/` (basis, vakantie, werk, vrije tijd,
+extra praktijksituaties en gedeelde bouwer). Alle brondata werkt offline.
+
+### Aanbevolen testvolgorde
+1. Doe les 1 en 2 per taal en controleer getallen, namen en grammatica.
+2. Test in iedere taal een Taalhaven, Brugwachtersproef en themales.
+3. Controleer bij een kleine typefout of de score klopt en of de juiste
+   lesnaam in het feedbackformulier wordt ingevuld als je deze zelf opgeeft.
+4. Meld vertaal-, uitspraak- of antwoordvarianten met taal, rivier,
+   lesnummer, vraag en eigen antwoord.
+
+## Voorgaande versies (historisch)
+
+### Wat nieuw was in testversie 11
+
+Alle 28 rivierkaarten gebruiken kleinere, naadloos herhalende grondtegels.
+De Engelse en Italiaanse grondtegels behouden hun bestaande motieven. De twintig
+nieuwe kijkkaarten gebruiken rustiger terreinmaterialen met de losse
+landschapsobjecten ongewijzigd. De tegelranden sluiten horizontaal en verticaal
+pixel voor pixel aan. De bestaande riviergeometrie, watertextuur, lessen,
+voortgang, taalkeuze en feedback blijven onveranderd.
+
+## Wat nieuw is in testversie 10
+
+De nieuwe werelden Duits, Frans, Spaans, Portugees en Zweeds zijn als
+**kijkversie** toegevoegd. De 65 gewone lessen en 30 aanvullende onderdelen
+per taal voor Engels en Italiaans zijn niet veranderd. De nieuwe werelden
+bevatten nog geen lessen, punten, voortgang of ontgrendelingen.
+
+Kies Talen → een nieuwe taal → Bekijk de rivieren. Gebruik ↔ Rivieren
+om alle vier landschappen van iedere taal te bekijken, ook de vertakkingen
+op de voorvertoning van de Basisrivier. Ieder landschap gebruikt eigen
+PNG-terreintextuur en vier unieke landmark-PNG's; steen, water, brug en
+taalhaven blijven gedeeld. De kaart is een echte kijkkaart, geen screenshot.
+
+| Taal | Mascotte | Basisrivier | Vakantierivier | Werkrivier | Vrijetijdrivier |
+|---|---|---|---|---|---|
+| Duits | Tiroler hoed | Beiers landschap | Duits binnenland | Duitse steden | Duitse wintersport |
+| Frans | Baret | Franse wijngaarden | Franse kust | Parijs | Franse Alpen |
+| Spaans | Cordobés-hoed | Spaans binnenland | Spaanse kust | Barcelona | Spaanse eilanden |
+| Portugees | Campino-hoed | Portugees binnenland | Portugese kust | Portugese steden | Portugese watersport |
+| Zweeds | Vikinghelm (fantasieontwerp) | Zweeds binnenland | Zweedse bossen en meren | Stockholm | Zweedse wintersport |
+
+Elke nieuwe wereld heeft ook een eigen pixel-art woordmerk, welkomstmascotte,
+zwemmende mascotte en headerlandschap. De vlaggenfestivalachtergrond van
+het taalkeuzescherm bevat veel verschillende landen, ook nog niet
+beschikbare cursussen. De algemene Octuno-branding blijft op Talen staan.
+
+Alle afbeeldingen zijn als losse PNG-bestanden opgenomen in de map
+`assets/worlds/`, plus `assets/branding/flags-background.png` en de nieuwe
+vlagiconen in `assets/flags/`. De pixel-art is decoratieve illustratie;
+de vlaggen in de illustratie zijn gestileerde, niet-officiële symbolen.
+
+De automatische tests controleren alle 20 kijkkaarten, PNG-verwijzingen,
+taalwisseling en gescheiden voortgang. De daadwerkelijke mobiele
+weergave en Android-APK zijn nog niet op een toestel getest.
 
 ## Wat nieuw is in testversie 9
 
@@ -259,6 +373,6 @@ Belangrijkste wijzigingen vanuit de hoofdmap:
 De bestaande APK-workflow kopieert alle webbestanden en afbeeldingen naar
 Android assets, voert eerst de tests uit, bouwt vervolgens de APK en gebruikt
 de bestaande ondertekeningssleutel. De pakketnaam is onveranderd.
-Android-versie: versionCode 12, versionName 2.0-test9.
+Android-versie van de huidige ZIP: versionCode 17, versionName 2.0-test14.
 
 Installeer de APK pas na een groene workflow en nadat je de webtest goed vindt.

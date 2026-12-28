@@ -253,7 +253,25 @@ function compileCourse(course) {
     });
     return {lessons:expandedLessons, routes};
 }
-const compiledCourses=Object.fromEntries(Object.values(courses).map(course=>[course.id,compileCourse(course)]));
+const compiledCourses=Object.create(null);
+function compiledCourse(id){
+    return compiledCourses[id]||(compiledCourses[id]=compileCourse(courses[id]));
+}
+// Verwachte ID's zijn afleidbaar uit de cursusconfiguratie, zonder alle
+// oefenmaterialen voor zeven talen tegelijk in het geheugen op te bouwen.
+function courseIds(course){
+    const ids=new Set();
+    for(const river of course.config.rivers){
+        const list=river.lessonIds,size=course.config.lessonsPerCheckpoint;
+        list.forEach(id=>ids.add(id));
+        for(let n=1;n<=Math.floor(list.length/size);n++){
+            ids.add(course.id+"-"+river.id+"-review-"+n);
+            ids.add(course.id+"-"+river.id+"-checkpoint-"+n);
+        }
+        if(list.length&&list.length===river.targetLessons)ids.add(course.id+"-"+river.id+"-final");
+    }
+    return ids;
+}
 const riverRoutes = [];
 
 function riverFinished(id) {
@@ -322,8 +340,8 @@ function setCourse(id) {
     config=activeCourse.config;
     PASS_PERCENT=config.passPercent;
     STORAGE_KEY="octuno_"+id+"_progress_v1";
-    lessons.splice(0,lessons.length,...compiledCourses[id].lessons);
-    riverRoutes.splice(0,riverRoutes.length,...compiledCourses[id].routes);
+    lessons.splice(0,lessons.length,...compiledCourse(id).lessons);
+    riverRoutes.splice(0,riverRoutes.length,...compiledCourse(id).routes);
     currentLesson=-1;
     courseScrollPosition=0;
     window.octunoActiveRiver="basic";
@@ -366,10 +384,16 @@ function updateLanguageHeader(page) {
     banner.append(label);
     document.getElementById("worldSubtitle").textContent=choosing?"Kies jouw taalavontuur":"Leer stap voor stap "+activeCourse.name;
     document.getElementById("welcomeTitle").textContent=activeCourse.welcome;
-    document.getElementById("homeWelcome").textContent="Welkom bij jouw persoonlijke cursus "+activeCourse.name+".";
-    document.getElementById("courseHeading").textContent="Jouw lessen · "+activeCourse.name;
+    const preview=!!activeCourse.previewOnly;
+    document.getElementById("homeWelcome").textContent=preview?
+        "Welkom in de nieuwe taalwereld "+activeCourse.name+"!": "Welkom bij jouw persoonlijke cursus "+activeCourse.name+".";
+    document.getElementById("homeCourseButton").textContent=preview?"Bekijk de rivieren":"Verder leren";
+    document.getElementById("courseHeading").textContent=(preview?"Jouw rivieren · ":"Jouw lessen · ")+activeCourse.name;
+    document.getElementById("courseInstructions").textContent=preview?
+        "Kies een rivier met de knop ↔ Rivieren om de landschappen te bekijken.":
+        "Volg de lessen op volgorde om nieuwe lessen vrij te spelen.";
     document.getElementById("progressHeading").textContent="Mijn voortgang · "+activeCourse.name;
-    const message="Testblok: de eerste vijf Engelse lessen, Taalhaven en Brugwachtersproef zijn beschikbaar. De rest van de Engelse rivieren volgt.";
+    const message=preview?"Kijkversie: alle vier rivieren zijn alvast te ontdekken. De lessen, Taalhavens en proeven volgen later.":"Nieuwe cursus in testfase: alle vier rivieren zijn speelbaar. Meld gerust onduidelijkheden of vertaalfouten via Feedback.";
     for(const id of ["homeCourseNotice","courseNotice"]){
         const notice=document.getElementById(id);
         notice.textContent=activeCourse.partial?message:"";
@@ -381,7 +405,7 @@ function renderLanguages() {
     const list=document.getElementById("languageList");
     list.replaceChildren();
     for(const course of Object.values(courses)){
-        const valid=new Set(compiledCourses[course.id].lessons.map(l=>l.id));
+        const valid=courseIds(course);
         const count=course.id===activeLanguage?completedLessons.length:
             new Set(getProgressIds(course.id).filter(id=>valid.has(id))).size;
         const button=document.createElement("button");
@@ -393,7 +417,7 @@ function renderLanguages() {
         const text=document.createElement("div"); text.className="oe-language-choice-text";
         const name=document.createElement("strong"); name.textContent=course.name;
         const desc=document.createElement("span"); desc.textContent=course.description;
-        const progress=document.createElement("span"); progress.textContent=count+" van "+valid.size+" beschikbare onderdelen afgerond";
+        const progress=document.createElement("span"); progress.textContent=course.previewOnly?"Landschappen bekijken · lessen volgen":count+" van "+valid.size+" beschikbare onderdelen afgerond";
         text.append(name,desc,progress);
         const arrow=document.createElement("span"); arrow.className="oe-language-arrow"; arrow.textContent="›";arrow.setAttribute("aria-hidden","true");
         button.append(flag,text,arrow);
@@ -601,7 +625,7 @@ function updateHomeProgress() {
     const home = document.getElementById("homeProgress");
 
     if (home) {
-        home.innerHTML = `
+        home.innerHTML = activeCourse.previewOnly?"":`
             <p><strong>${done} van de ${total} beschikbare onderdelen afgerond</strong></p>
             <div class="progress-track">
                 <div class="progress-fill" style="width:${percent}%"></div>
@@ -617,12 +641,11 @@ function updateHomeProgress() {
     if (bar) bar.style.width = percent + "%";
 
     if (text) {
-        text.textContent = percent + "% van de beschikbare onderdelen voltooid.";
+        text.textContent = activeCourse.previewOnly?"De voortgang begint zodra de lessen beschikbaar zijn.":percent + "% van de beschikbare onderdelen voltooid.";
     }
 
     if (detail) {
-        detail.textContent =
-            done + " van de " + total + " beschikbare onderdelen afgerond.";
+        detail.textContent =activeCourse.previewOnly?"Nog geen lessen beschikbaar.":done + " van de " + total + " beschikbare onderdelen afgerond.";
     }
 }
 
@@ -632,6 +655,10 @@ function renderProgress() {
     const detail = document.getElementById("progressDetail");
 
     if (detail) {
+        if(activeCourse.previewOnly){
+            detail.textContent="Deze taal is nog een kijkversie. Alle rivieren zijn te bekijken; er is nog geen lesvoortgang.";
+            return;
+        }
         detail.innerHTML = `
             <p><strong>${completedLessons.length} van de
             ${lessons.length} beschikbare onderdelen afgerond.</strong></p>

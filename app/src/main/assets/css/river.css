@@ -34,7 +34,7 @@
 
 /* Grafische laag */
 
-.river-map svg {
+.river-map > svg {
     display: block;
     width: 100%;
     height: auto;

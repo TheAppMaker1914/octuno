@@ -34,4 +34,31 @@
             partial:false
         }
     };
+    // De vijf taalwerelden hebben een volledige cursus. Bouw de lesplannen
+    // pas op bij taalkeuze, zodat de offline app vlot opstart.
+    const extra=[
+        ["de","Duits","Deutsch","Willkommen!","german"],
+        ["fr","Frans","Français","Bienvenue !","french"],
+        ["es","Spaans","Español","¡Bienvenido!","spanish"],
+        ["pt","Portugees","Português","Bem-vindo!","portuguese"],
+        ["sv","Zweeds","Svenska","Välkommen!","swedish"]
+    ];
+    for(const [id,name,nativeName,welcome,folder] of extra){
+        const world="assets/worlds/"+folder+"/";
+        const M=root.OctunoMultilingual;
+        let built;
+        root.OctunoCourses[id]={
+            id,name,nativeName,welcome,worldClass:"world-"+folder,
+            flag:"assets/flags/"+id+".png",logo:world+"logo.png",mascot:world+"octuno.png",
+            description:"65 lessen in vier rivieren · testversie",partial:true,
+            get lessons(){return built||(built=M.build(id));},
+            config:{language:id,passPercent:70,lessonsPerCheckpoint:5,
+                rivers:italianConfig.rivers.map(r=>({...r,description:{
+                    basic:"Leg de basis voor jouw taalavontuur.",
+                    holiday:"Leer praktische taal voor reizen en vakanties.",
+                    work:"Leer "+name+" voor jouw werk.",
+                    leisure:"Praat over hobby's, vrienden en interesses."
+                }[r.id],lessonIds:M.plans.filter(p=>p.river===r.id).map(p=>M.key(p.river,p.n,id))}))}
+        };
+    }
 })(window);

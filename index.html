@@ -7,10 +7,10 @@
 <title>Octuno – Leer een nieuwe taal</title>
 
 <link rel="stylesheet" href="css/octuno.css?v=1.2.5">
-<link rel="stylesheet" href="css/river.css?v=1.0.8">
+<link rel="stylesheet" href="css/river.css?v=2.0-test14">
 <link rel="stylesheet" href="css/octuno.css">
-<link rel="stylesheet" href="css/lesson-engine.css?v=2.0-test9">
-<link rel="stylesheet" href="css/languages.css?v=2.0-test9">
+<link rel="stylesheet" href="css/lesson-engine.css?v=2.0-test14">
+<link rel="stylesheet" href="css/languages.css?v=2.0-test14">
 </head>
 
 <body class="world-italian">
@@ -75,14 +75,14 @@
       <p>Onze app is nog in ontwikkeling, heb je vragen zie je fouten of heb je tips? Gebruik de feedback knop onderaan de pagina</p>
       <div id="homeCourseNotice" class="oe-language-notice hidden"></div>
       <div id="homeProgress"></div>
-      <button onclick="showPage('course')">Verder leren</button>
+      <button id="homeCourseButton" onclick="showPage('course')">Verder leren</button>
     </div>
   </section>
 
   <section id="languages" class="hidden">
     <div class="card">
       <h2>Kies je taal</h2>
-      <p>Elke taal heeft een eigen leerroute en voortgang.</p>
+      <p>Kies een cursus of bekijk alvast de nieuwe taalwerelden.</p>
       <div id="languageList" class="oe-language-list"></div>
     </div>
   </section>
@@ -91,7 +91,7 @@
     <div class="card">
       <h2 id="courseHeading">Jouw lessen</h2>
       <p id="courseNotice" class="oe-language-notice hidden"></p>
-      <p class="small">Volg de lessen op volgorde om nieuwe lessen vrij te spelen.</p>
+      <p id="courseInstructions" class="small">Volg de lessen op volgorde om nieuwe lessen vrij te spelen.</p>
       <div id="lessonList"></div>
     </div>
   </section>
@@ -233,8 +233,8 @@
 
 
 <script src="js/lessons/lessons.js"></script>
-<script src="js/lessons/lesson01.js?v=2.0-test9"></script>
-<script src="js/lessons/lesson02.js?v=2.0-test9"></script>
+<script src="js/lessons/lesson01.js?v=2.0-test14"></script>
+<script src="js/lessons/lesson02.js?v=2.0-test14"></script>
 <script src="js/lessons/lesson03.js"></script>
 <script src="js/lessons/lesson04.js"></script>
 <script src="js/lessons/lesson05.js"></script>
@@ -258,31 +258,37 @@
 <script src="js/lessons/lesson23.js"></script>
 <script src="js/lessons/lesson24.js"></script>
 <script src="js/lessons/lesson25.js"></script>
-<script src="js/lessons/final-exam.js?v=2.0-test9"></script>
-<script src="js/river-config.js?v=2.0-test9"></script>  
-<script src="js/river-art.js?v=2.0-test9"></script>
-<script src="js/river-map.js?v=2.0-test9"></script>
+<script src="js/lessons/final-exam.js?v=2.0-test14"></script>
+<script src="js/river-config.js?v=2.0-test14"></script>  
+<script src="js/river-art.js?v=2.0-test14"></script>
+<script src="js/river-map.js?v=2.0-test14"></script>
 <script src="js/lessons/holiday-lessons.js"></script>
 <script src="js/lessons/work-lessons.js"></script>
 <script src="js/lessons/leisure-lessons.js"></script>
-<script src="js/lesson-engine/validation.js?v=2.0-test9"></script>
-<script src="js/lesson-engine/scoring.js?v=2.0-test9"></script>
-<script src="js/lesson-engine/exercises.js?v=2.0-test9"></script>
-<script src="js/lesson-engine/lesson-engine.js?v=2.0-test9"></script>
-<script src="js/lessons/plans/basic.js?v=2.0-test9"></script>
-<script src="js/lessons/plans/holiday.js?v=2.0-test9"></script>
-<script src="js/lessons/plans/work.js?v=2.0-test9"></script>
-<script src="js/lessons/plans/leisure.js?v=2.0-test9"></script>
-<script src="js/lessons/plans/variation.js?v=2.0-test9"></script>
-<script src="js/lessons/lesson-builder.js?v=2.0-test9"></script>
-<script src="js/lessons/english/basic.js?v=2.0-test9"></script>
-<script src="js/lessons/english/course-builder.js?v=2.0-test9"></script>
-<script src="js/lessons/english/basic-rest.js?v=2.0-test9"></script>
-<script src="js/lessons/english/holiday.js?v=2.0-test9"></script>
-<script src="js/lessons/english/work.js?v=2.0-test9"></script>
-<script src="js/lessons/english/leisure.js?v=2.0-test9"></script>
-<script src="js/courses.js?v=2.0-test9"></script>
-<script src="js/app.js?v=2.0-test9"></script>
+<script src="js/lesson-engine/validation.js?v=2.0-test14"></script>
+<script src="js/lesson-engine/scoring.js?v=2.0-test14"></script>
+<script src="js/lesson-engine/exercises.js?v=2.0-test14"></script>
+<script src="js/lesson-engine/lesson-engine.js?v=2.0-test14"></script>
+<script src="js/lessons/plans/basic.js?v=2.0-test14"></script>
+<script src="js/lessons/plans/holiday.js?v=2.0-test14"></script>
+<script src="js/lessons/plans/work.js?v=2.0-test14"></script>
+<script src="js/lessons/plans/leisure.js?v=2.0-test14"></script>
+<script src="js/lessons/plans/variation.js?v=2.0-test14"></script>
+<script src="js/lessons/lesson-builder.js?v=2.0-test14"></script>
+<script src="js/lessons/english/basic.js?v=2.0-test14"></script>
+<script src="js/lessons/english/course-builder.js?v=2.0-test14"></script>
+<script src="js/lessons/english/basic-rest.js?v=2.0-test14"></script>
+<script src="js/lessons/english/holiday.js?v=2.0-test14"></script>
+<script src="js/lessons/english/work.js?v=2.0-test14"></script>
+<script src="js/lessons/english/leisure.js?v=2.0-test14"></script>
+<script src="js/lessons/multilingual/builder.js?v=2.0-test14"></script>
+<script src="js/lessons/multilingual/basic.js?v=2.0-test14"></script>
+<script src="js/lessons/multilingual/holiday.js?v=2.0-test14"></script>
+<script src="js/lessons/multilingual/work.js?v=2.0-test14"></script>
+<script src="js/lessons/multilingual/leisure.js?v=2.0-test14"></script>
+<script src="js/lessons/multilingual/contexts.js?v=2.0-test14"></script>
+<script src="js/courses.js?v=2.0-test14"></script>
+<script src="js/app.js?v=2.0-test14"></script>
 
 </body>
 </html>

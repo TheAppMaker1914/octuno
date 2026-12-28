@@ -77,10 +77,12 @@
     function translate(id,r,target,isSentence=false) {
         const other=target==="it"?"nl":"it";
         let prompt=(isSentence?"Vertaal de volledige zin of uitdrukking:\n":"Vertaal het woord of de uitdrukking:\n")+r[other];
-        if(!isSentence && target==="it") prompt+="\nGebruik de vorm zoals geleerd.";
+        if(!isSentence && target==="it"){
+            prompt=r.number!==undefined?"Schrijf dit getal voluit in "+languageName(r)+":\n"+r.number:prompt+"\nGebruik de vorm zoals geleerd.";
+        }
         const q={id,type:"translation",prompt,accepted:vocabVariants(r,target,isSentence),direction:direction(target,r),explanation:pairNote(r)};
-        if(r.language==="en"&&target==="it"){
-            q.answerLanguage="en";
+        if(r.language&&r.language!=="it"&&target==="it"){
+            q.answerLanguage=r.language;
             q.typoReject=r.wrongSentences||[];
         }
         return q;
@@ -95,7 +97,7 @@
         const accepted=uniq([r.it,...(r.itAlt||[]).filter(s=>N(s).split(" ").sort().join(" ")===canonical)]);
         // Tijdsbepalingen kunnen vaak ook aan het einde staan; accepteer deze
         // expliciete, veelvoorkomende andere volgorde zonder nieuwe woorden.
-        if (/^(oggi|domani|stasera|ieri)\s/i.test(r.it) &&
+        if ((!r.language || r.language==="it") && /^(oggi|domani|stasera|ieri)\s/i.test(r.it) &&
             !/[?!]$/.test(r.it) && wordCount(r.it)>=3) {
             const reordered=[...ts.slice(1),ts[0]].join(" ");
             if(N(reordered).split(" ").sort().join(" ")===canonical)accepted.push(reordered);
@@ -114,7 +116,7 @@
             accepted:uniq([f.target,...(f.accepted||[])]), explanation:f.it+" — "+f.nl+" "+rule,
             // Bewust strenger bij vervoegingen als de ingevoerde vorm precies
             // een verkeerde vorm is; geen halve punt voor die bekende fout.
-            typoReject:uniq([f.wrong,...(f.typoReject||[])]),direction:direction("it",f)};
+            typoReject:uniq([f.wrong,...(f.typoReject||[])]),direction:direction("it",f),...(f.language?{answerLanguage:f.language}:{})};
     }
     function mergeRows(rows) {
         const seen=new Map(), out=[];
@@ -183,7 +185,7 @@
         const f=mergeRows([...plan.focus,...supplement.focus].map(row));
         // Een bekende verkeerde vervoeging mag geen halve punt opleveren
         // als de leerling de hele Engelse zin moet schrijven.
-        if(lesson.language==="en"){
+        if(lesson.language&&lesson.language!=="it"){
             for(const r of ex){
                 const wrong=f.filter(item=>N(item.it)===N(r.it)).flatMap(item=>{
                     const ts=tokens(r.it),i=ts.findIndex(v=>N(v)===N(item.target));
@@ -262,7 +264,7 @@
             content+(addWords.length?'<h3>Extra woorden en uitdrukkingen</h3><div class="oe-theory-grid">'+grid(addWords)+'</div>':'')+
             '<h3>Zo bouw je zelf een zin</h3><div class="oe-theory-tip"><p>'+esc(rule)+'</p></div>'+
             '<h3>Oefenzinnen met uitspraak</h3>'+grid(addExamples.slice(0,4))+(addExamples.length>4?'<details open><summary><strong>Meer voorbeeldzinnen en uitspraak</strong></summary>'+grid(addExamples.slice(4))+'</details>':'')+
-            '<p class="small">De uitspraak is een benadering in Nederlandse klanken. Let bij de voorbeelden op de betekenis, vorm en woordvolgorde.</p>';
+            '<p class="small">'+(['de','fr','es','pt','sv'].includes(lesson.language)?'De uitspraakindicatie is automatisch afgeleid uit spellingregels. Uitzonderingen, klemtoon en verbindingsklanken kunnen afwijken.':'De uitspraak is een benadering in Nederlandse klanken.')+' Let bij de voorbeelden op de betekenis, vorm en woordvolgorde.</p>';
         // Controleer elke les direct: bij een inhoudelijke fout nooit ongemerkt
         // terugvallen op de oude quiz.
         try { E.adapt(lesson); } catch (error) { throw new Error(lesson.id + ": " + error.message + " " + JSON.stringify(exam.find(q=>error.message.includes("("+q.id+")")))); }

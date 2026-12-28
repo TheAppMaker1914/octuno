@@ -21,14 +21,20 @@ function renderRiverMap(preview = false) {
     const art = currentRiverArt();
     if (art) map.dataset.riverRegion = art.region;
 
-    const isPreview = preview && !!art;
-    const locations = isPreview ? [] : lessons
+    const routeLocations = lessons
         .map((lesson, index) => ({ lesson, index }))
         .filter(item => item.lesson.riverId === (window.octunoActiveRiver || "basic"));
+    // Ook direct bij het starten in een nog lege taal een echte kijkkaart.
+    const isPreview = !!art && (preview || routeLocations.length === 0);
+    const locations = isPreview ? [] : routeLocations;
 
     const width = 360;
     const spacing = 180;
     const padding = 140;
+    // Voor de nieuwe open eindsteden moet de echte rivier (98 eenheden
+    // breed) in het kanaal doorlopen. Alleen het korte eindstuk van een
+    // speelbare route wordt recht; kijkkaarten en overige art blijven gelijk.
+    const openFinalCanal = !!art?.openCanal && locations.some(item => item.lesson.isRiverFinal);
     // Een kijkkaart gebruikt de echte landschaprenderer maar geen lesobjecten.
     if (isPreview) map.dataset.riverPreview = "true";
     const height = isPreview ? window.OctunoRiverArt.previewHeight : locations.length * spacing + padding * 2;
@@ -44,13 +50,16 @@ function renderRiverMap(preview = false) {
 
         const nextY = Math.max(0, y - 360);
         // De Vakantierivier krijgt een rechte toegang tot de kuststad.
-        const bend = ["holiday", "work", "leisure"].includes(window.octunoActiveRiver) && nextY < 360
+        const straighten = openFinalCanal && nextY < 420;
+        const bend = straighten || (["holiday", "work", "leisure"].includes(window.octunoActiveRiver) && nextY < 360)
             ? 0
             : 115 * direction;
+        // De bocht vóór het kanaal sluit met verticale raaklijn aan.
+        const endBend = openFinalCanal && nextY >= 420 && nextY - 360 < 420 ? 0 : bend;
 
         riverPath += `
             C ${180 + bend} ${y - (y - nextY) / 3},
-              ${180 + bend} ${nextY + (y - nextY) / 3},
+              ${180 + endBend} ${nextY + (y - nextY) / 3},
               180 ${nextY}
         `;
 
@@ -66,7 +75,7 @@ function renderRiverMap(preview = false) {
 
             <defs>
 
-                <!-- Grastextuur -->
+                <!-- Naadloze grondtextuur: vier kleinere herhalingen per tegel -->
 
                 <pattern id="riverGrassTexture"
                          patternUnits="userSpaceOnUse"
@@ -74,7 +83,7 @@ function renderRiverMap(preview = false) {
                          height="128">
 
                     <image
-                        href="${art ? art.ground : riverTerrainPath+"grass.png"}"
+                        href="${art ? art.ground : riverTerrainPath+"grass-tile.png"}"
                         width="192"
                         height="128"
                         preserveAspectRatio="none"/>
@@ -365,27 +374,26 @@ function renderRiverBridges(map, path, length, locations) {
 
         const point = path.getPointAtLength(distance);
 
-        // De grote basisproef krijgt een eigen vestingstad.
-
+        // De vijf nieuwe werelden krijgen per rivier een eigen open
+        // eindstad. De oude Engelse en Italiaanse basissteden blijven gelijk.
         if (
             location.lesson.isRiverFinal &&
-            location.lesson.riverId === "basic"
+            (art?.openCanal || location.lesson.riverId === "basic")
         ) {
 
-            const city = document.createElementNS(svgNS, "image");
+            const city = art?.openCanal
+                ? renderOpenCanalCity(svgNS, art.finalCity, point.y)
+                : document.createElementNS(svgNS, "image");
 
             city.id = "riverFinalCity";
-
-            city.setAttribute(
-                "href",
-                art ? window.OctunoRiverArt.finalCity : riverTerrainPath + "river-city-01.png"
-            );
-
-            city.setAttribute("x", 5);
-            city.setAttribute("y", point.y - 166);
-            city.setAttribute("width", 350);
-            city.setAttribute("height", 228);
-            city.setAttribute("preserveAspectRatio", "none");
+            if (!art?.openCanal) {
+                city.setAttribute("href", art?.finalCity || riverTerrainPath + "river-city-01.png");
+                city.setAttribute("x", 5);
+                city.setAttribute("y", point.y - 166);
+                city.setAttribute("width", 350);
+                city.setAttribute("height", 228);
+                city.setAttribute("preserveAspectRatio", "none");
+            }
             city.setAttribute("pointer-events", "none");
 
             // Boven de stenen, bomen en overige natuur.
@@ -442,6 +450,49 @@ function renderRiverBridges(map, path, length, locations) {
     });
 }
 
+// De bestaande PNG is 700 × 456 en bevat twee oeverclusters van
+// 230 px met daartussen 240 px transparantie. Op de kaart is dat
+// 115 + 120 + 115 eenheden. Schuif elke cluster 18 eenheden naar het
+// midden, zonder de kunst te vervormen of het onderliggende water
+// en rivierpad te wijzigen. Het vrije kanaal blijft 84 eenheden breed.
+function renderOpenCanalCity(svgNS, href, centerY) {
+    const city = document.createElementNS(svgNS, "svg");
+    city.setAttribute("x", 5);
+    city.setAttribute("y", Math.max(0, centerY - 114));
+    city.setAttribute("width", 350);
+    city.setAttribute("height", 228);
+    city.setAttribute("viewBox", "0 0 350 228");
+    city.setAttribute("overflow", "hidden");
+    city.setAttribute("data-open-canal", "true");
+
+    const bankWidth = 115;
+    const sourceRight = 235;
+    const inward = 18;
+
+    // Een eigen viewport per oever toont alleen de juiste helft van
+    // dezelfde PNG. De oevers blijven op hun oorspronkelijke schaal.
+    for (const [sourceX, targetX] of [[0, inward], [sourceRight, sourceRight - inward]]) {
+        const bank = document.createElementNS(svgNS, "svg");
+        bank.setAttribute("x", targetX);
+        bank.setAttribute("y", 0);
+        bank.setAttribute("width", bankWidth);
+        bank.setAttribute("height", 228);
+        bank.setAttribute("viewBox", `${sourceX} 0 ${bankWidth} 228`);
+        bank.setAttribute("overflow", "hidden");
+
+        const image = document.createElementNS(svgNS, "image");
+        image.setAttribute("href", href);
+        image.setAttribute("x", 0);
+        image.setAttribute("y", 0);
+        image.setAttribute("width", 350);
+        image.setAttribute("height", 228);
+        image.setAttribute("preserveAspectRatio", "none");
+        bank.appendChild(image);
+        city.appendChild(bank);
+    }
+    return city;
+}
+
 // ========================================
 // POSITIE IN HET STADSKANAAL
 // ========================================
@@ -450,7 +501,7 @@ function riverCityPoint(map, point) {
 
     const city = map.querySelector("#riverFinalCity");
 
-    if (!city) return point;
+    if (!city || city.getAttribute("data-open-canal") === "true") return point;
 
     const x = Number(city.getAttribute("x"));
     const y = Number(city.getAttribute("y"));
@@ -1043,7 +1094,7 @@ function renderRiverDecorations(map, path, length, width, height, locations, lan
 
         const image = document.createElementNS(svgNS, "image");
 
-        image.setAttribute("href", currentRiverArt() ? window.OctunoRiverArt.swimmer : mascotFile);
+        image.setAttribute("href", currentRiverArt()?.swimmer || mascotFile);
         image.setAttribute("x", -mascotSize / 2);
         image.setAttribute("y", -mascotSize / 2);
         image.setAttribute("width", mascotSize);
@@ -1609,7 +1660,8 @@ function renderRiverDecorations(map, path, length, width, height, locations, lan
                 back.type = "button";
                 back.textContent = "Terug naar de Basisrivier";
                 back.addEventListener("click", () => switchRiver("basic"));
-                emptyNotice.append(title, info, back);
+                emptyNotice.append(title, info);
+                if (active.id !== "basic") emptyNotice.append(back);
             } else if (active && active.route.length === 0) {
                 emptyNotice.textContent = active.name + ": hier komen binnenkort nieuwe lessen.";
             }
@@ -1625,7 +1677,8 @@ function renderRiverDecorations(map, path, length, width, height, locations, lan
             const preview = access === "preview";
 
             if (force || window.octunoActiveRiver !== id ||
-                !document.getElementById("riverMap")) {
+                !document.getElementById("riverMap") ||
+                (document.getElementById("riverMap").dataset.riverPreview === "true") !== preview) {
 
                 window.octunoActiveRiver = id;
 
@@ -1977,7 +2030,9 @@ function renderIntegratedRiverJunction(map, buttons) {
             if (routes.some(route => inWater(x, y, route, size / 2 + 5))) return;
 
             banks.append(element("image", {
-                href: currentRiverArt() ? currentRiverArt().directory + (file === "tree-02.png" ? "daffodils.png" : "oak.png") : riverTerrainPath + file,
+                href: currentRiverArt() ? currentRiverArt().directory + (activeLanguage === "en" ?
+                    (file === "tree-02.png" ? "daffodils.png" : "oak.png") :
+                    currentRiverArt().details[file === "tree-02.png" ? 0 : 1]+".png") : riverTerrainPath + file,
                 x: x - size / 2,
                 y: y - size / 2,
                 width: size, height: size
@@ -2118,7 +2173,7 @@ function renderHolidayWorld(map, path, length, width, height, locations) {
 
     groundImage.setAttribute(
         "href",
-        assets + "sand-shells.png"
+        assets + "sand-shells-tile.png"
     );
 
     groundImage.setAttribute("width", "192");
@@ -2333,7 +2388,7 @@ function renderWorkWorld(map, path, length, width, height, locations) {
 
     groundImage.setAttribute(
         "href",
-        assets + "work-paving.png"
+        assets + "work-paving-tile.png"
     );
 
     groundImage.setAttribute("width", "192");
@@ -2528,7 +2583,7 @@ function renderLeisureWorld(map, path, length, width, height, locations) {
 
     groundImage.setAttribute(
         "href",
-        assets + "leisure-park.png"
+        assets + "leisure-park-tile.png"
     );
 
     groundImage.setAttribute("width", "192");

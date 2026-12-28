@@ -8,9 +8,19 @@ on:
 permissions:
   contents: read
 
+# Laat één build per branch tegelijk afronden. Een oude build kan nooit
+# na een nieuwere build de nieuwste release weer terugzetten.
+concurrency:
+  group: octuno-apk-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      version_name: ${{ steps.apk-info.outputs.version_name }}
+      version_code: ${{ steps.apk-info.outputs.version_code }}
+      apk_sha256: ${{ steps.apk-info.outputs.apk_sha256 }}
 
     steps:
       - name: Haal de projectbestanden op
@@ -79,6 +89,19 @@ jobs:
         run: |
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose Octuno.apk
 
+      - name: Leg versie en APK-controlesom vast
+        id: apk-info
+        shell: bash
+        run: |
+          set -euo pipefail
+          version_name=$(awk -F"'" '/^[[:space:]]*versionName[[:space:]]/ {print $2; exit}' app/build.gradle)
+          version_code=$(awk '/^[[:space:]]*versionCode[[:space:]]/ {print $2; exit}' app/build.gradle)
+          [[ "$version_name" =~ ^[a-zA-Z0-9._-]+$ ]]
+          [[ "$version_code" =~ ^[0-9]+$ ]]
+          apk_sha256=$(sha256sum Octuno.apk | cut -d ' ' -f 1)
+          printf 'version_name=%s\nversion_code=%s\napk_sha256=%s\n' \
+            "$version_name" "$version_code" "$apk_sha256" >> "$GITHUB_OUTPUT"
+
       - name: Verwijder tijdelijke sleutelbestanden
         if: always()
         run: |
@@ -90,3 +113,87 @@ jobs:
           name: Octuno-APK
           path: Octuno.apk
           if-no-files-found: error
+
+  # Deze job start uitsluitend als de tests, bouw, ondertekening,
+  # controle en upload van het originele APK-artifact zijn geslaagd.
+  # De bouwjob zelf houdt alleen leesrechten; uitsluitend publiceren
+  # heeft schrijfrechten nodig.
+  publish:
+    name: Publiceer APK op GitHub Releases
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - name: Haal de gecontroleerde APK op
+        uses: actions/download-artifact@v4
+        with:
+          name: Octuno-APK
+          path: release
+
+      - name: Publiceer de nieuwste geteste versie
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION_NAME: ${{ needs.build.outputs.version_name }}
+          VERSION_CODE: ${{ needs.build.outputs.version_code }}
+          APK_SHA256: ${{ needs.build.outputs.apk_sha256 }}
+        run: |
+          set -euo pipefail
+
+          # Verifieer dat het opgehaalde bestand exact de gecontroleerde APK is.
+          [[ "$VERSION_NAME" =~ ^[a-zA-Z0-9._-]+$ ]]
+          [[ "$VERSION_CODE" =~ ^[0-9]+$ ]]
+          [[ "$APK_SHA256" =~ ^[a-f0-9]{64}$ ]]
+          printf '%s  %s\n' "$APK_SHA256" "release/Octuno.apk" | sha256sum --check
+
+          # Publiceer alleen de actuele main-commit, niet een inmiddels
+          # ingehaalde build of een handmatige run van een oude commit.
+          current_main() {
+            gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha'
+          }
+          main_sha=$(current_main)
+          if [[ "$main_sha" != "$GITHUB_SHA" ]]; then
+            echo "Er is een nieuwere main-commit; deze build wordt niet gepubliceerd."
+            exit 0
+          fi
+
+          tag="octuno-${VERSION_NAME}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          title="Octuno ${VERSION_NAME} (build ${GITHUB_RUN_NUMBER})"
+          notes=$(printf 'Automatisch gebouwde en gecontroleerde testversie van Octuno.\n\nAndroid versionCode: %s\nCommit: %s\n\nDownload Octuno.apk en installeer deze over de bestaande app.\n' "$VERSION_CODE" "$GITHUB_SHA")
+
+          # Nooit een oude release wissen of een bestaand bestand overschrijven.
+          # Eerst als concept uploaden; testers blijven de vorige versie zien.
+          gh release create "$tag" release/Octuno.apk \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "$title" \
+            --notes "$notes" \
+            --draft
+
+          # Controleer ook het bestand dat daadwerkelijk bij de conceptrelease
+          # is opgeslagen. Bij een uploadfout blijft de vorige release intact.
+          check_dir=$(mktemp -d)
+          trap 'rm -rf "$check_dir"' EXIT
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" \
+            --pattern Octuno.apk --dir "$check_dir"
+          printf '%s  %s\n' "$APK_SHA256" "$check_dir/Octuno.apk" | sha256sum --check
+
+          main_sha=$(current_main)
+          if [[ "$main_sha" != "$GITHUB_SHA" ]]; then
+            echo "Er is intussen een nieuwere main-commit; concept blijft ongepubliceerd."
+            exit 0
+          fi
+
+          # Pas nu zichtbaar maken en als nieuwste release instellen.
+          gh release edit "$tag" --repo "$GITHUB_REPOSITORY" \
+            --draft=false --latest
+
+          {
+            echo "## Octuno APK gepubliceerd"
+            echo "Versie: $VERSION_NAME (versionCode $VERSION_CODE)"
+            echo "- Releasepagina: https://github.com/$GITHUB_REPOSITORY/releases"
+            echo "- Directe download: https://github.com/$GITHUB_REPOSITORY/releases/latest/download/Octuno.apk"
+          } >> "$GITHUB_STEP_SUMMARY"

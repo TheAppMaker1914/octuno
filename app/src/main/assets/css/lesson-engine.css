@@ -1,0 +1,60 @@
+/* Octuno – lesinterface. Zelfde kleuren/typografie als de bestaande rivierkaart. */
+#lessonPage, #lessonEngine, #lessonContent { min-width: 0; overflow-wrap: anywhere; }
+#lessonEngine, #lessonContent { scroll-margin-top: 16px; }
+.oe-in-lesson .world-header { display: none; }
+.oe-in-lesson .pixel-nav { position: static; }
+.oe-in-lesson .container { margin-top: 12px; }
+.oe-in-lesson { padding-bottom: 36px; }
+/* Geen vaste balk over invoervelden wanneer het mobiele toetsenbord opent. */
+.oe-in-lesson .feedback-footer { position: static; box-sizing: border-box; margin-top: 24px; }
+.oe-lesson-header h2 { margin-bottom: 14px; }
+#lessonEngine h2 { margin: 0 0 12px; }
+#lessonEngine p { margin: 8px 0; }
+#lessonEngine button, #lessonEngine input, #lessonEngine textarea { box-sizing: border-box; font-family: Arial, sans-serif; font-size: 16px; line-height: 1.35; }
+#lessonEngine button { min-height: 48px; }
+#lessonEngine [hidden] { display: none !important; }
+.oe-step { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; font-weight: bold; color: var(--octuno-brown); }
+#lessonEngine progress { appearance: none; width: 100%; height: 14px; margin: 10px 0; border: 2px solid var(--octuno-brown); background: #e0cba3; border-radius: 3px; overflow: hidden; }
+#lessonEngine progress::-webkit-progress-bar { background-color: #e0cba3; }
+#lessonEngine progress::-webkit-progress-value { background: #429e40; }
+#lessonEngine progress::-moz-progress-bar { background: #429e40; }
+.oe-type { font-weight: bold; font-size: 13px; color: #705037; }
+.oe-question { white-space: pre-line; font-size: 21px; line-height: 1.5; margin: 12px 0 18px; }
+.oe-muted { color: #705037; font-size: 14px; }
+.oe-actions, .oe-choices { display: grid; gap: 12px; }
+.oe-actions { margin-top: 20px; }
+.oe-primary { width: 100%; margin-top: 10px; }
+.oe-actions .oe-primary { margin-top: 0; }
+.oe-choice { width: 100%; text-align: left; }
+#lessonEngine button[aria-pressed="true"] { background: #e0c58a; border-color: #674323; outline: 2px solid #674323; color: #382719; }
+.oe-input { display: block; width: 100%; padding: 14px; border: 2px solid #bd9863; border-radius: 5px; background: #fffdf5; resize: vertical; }
+.oe-input:focus, #lessonEngine button:focus-visible { outline: 3px solid #173c59; outline-offset: 2px; }
+.oe-tiles { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
+.oe-target { min-height: 60px; padding: 12px; border: 2px dashed #bd9863; border-radius: 4px; background: #fffdf5; align-items: center; }
+#lessonEngine .oe-tile { max-width: 100%; padding: 8px 12px; }
+.oe-match-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+.oe-match-col { display: flex; flex-direction: column; gap: 10px; }
+#lessonEngine .oe-match { text-align: center; width: 100%; padding: 8px 5px; overflow-wrap: anywhere; }
+.oe-match small { display: block; margin-top: 4px; font-size: 12px; }
+.oe-feedback:not(:empty), .oe-score { padding: 16px; margin-top: 18px; border: 2px solid #bd9863; border-radius: 4px; background: #fffdf5; }
+.oe-good { background: #dcecc7 !important; border-color: #77a653 !important; }
+.oe-typo { background: #fff0c7 !important; border-color: #b38326 !important; }
+.oe-bad { background: #f5d6c9 !important; border-color: #bd4436 !important; }
+.oe-score { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; }
+.oe-score strong { font-size: 35px; }
+.oe-review { margin-top: 28px; }
+.oe-review-item { margin: 10px 0; padding: 12px; border: 1px solid #bd9863; border-radius: 4px; background: #fffdf5; }
+.oe-review-item summary { cursor: pointer; font-weight: bold; min-height: 28px; }
+.oe-review-item .oe-question { font-size: 16px; }
+.oe-multiline { white-space: pre-line; }
+.oe-test-notice { background: #fff3d6; border: 2px solid #bd9863; padding: 10px; }
+#lessonContent .oe-theory-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(115px, 1fr)); gap: 8px; }
+#lessonContent .oe-theory-grid .word { margin: 0; padding: 10px; }
+#lessonContent .oe-theory-tip { background: #fffdf5; border-left: 4px solid #328b38; padding: 10px 14px; margin: 12px 0; }
+@media (max-width: 500px) {
+    #lessonEngine, .oe-lesson-header { padding: 18px 14px; }
+    .oe-question { font-size: 19px; }
+    .oe-in-lesson .feedback-footer { flex-wrap: wrap; }
+}
+
+#lessonEngine .oe-theory-button { min-height: 44px; margin: 4px 0; font-size: 14px; }

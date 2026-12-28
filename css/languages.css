@@ -1,0 +1,35 @@
+/* Octuno - taalkeuze, aansluitend op de bestaande pixel-art huisstijl. */
+.world-english .world-header {
+    background-image: url("../assets/worlds/english/background.png");
+    background-color: #9cc8e7;
+    background-position: center 35%;
+}
+.world-english .language-banner { border-color:#173c59; box-shadow:0 4px 0 #173c59; }
+#languageBanner { display:inline-flex; align-items:center; gap:10px; }
+#languageBanner img, .oe-language-flag { image-rendering:pixelated; object-fit:cover; border:2px solid #674323; }
+#languageBanner img { width:32px; height:22px; }
+.oe-language-list { display:grid; gap:16px; }
+#languageList .oe-language-choice {
+    width:100%; min-width:0; display:grid; grid-template-columns:66px minmax(0,1fr) 24px;
+    align-items:center; gap:14px; padding:16px; text-align:left; color:#382719;
+    background:#f6e5bb; border:3px solid #8b6b42; border-radius:6px; box-shadow:0 3px 0 #9c8058;
+    font-family:Arial,sans-serif; font-size:16px; line-height:1.45;
+}
+#languageList .oe-language-choice[aria-pressed="true"] { background:#e2eccb; border-color:#487844; }
+.oe-language-flag { width:62px; height:42px; }
+.oe-language-choice-text { min-width:0; }
+.oe-language-choice-text span { display:block; font-size:13px; overflow-wrap:anywhere; }
+.oe-language-choice-text strong { display:block; font-size:19px; margin-bottom:2px; }
+.oe-language-arrow { font-size:24px; text-align:center; }
+.oe-language-notice { background:#fff4d6; border-left:4px solid #5298c5; padding:10px 12px; margin:12px 0; font-size:14px; line-height:1.5; }
+#courseHeading,#progressHeading { overflow-wrap:anywhere; }
+@media(max-width:500px){
+    /* Houd Big Ben en Westminster ook in de smalle mobiele uitsnede zichtbaar. */
+    .world-english .world-header { background-position: right center; }
+    #languageList .oe-language-choice { grid-template-columns:48px minmax(0,1fr) 16px; gap:10px; padding:12px; }
+    .oe-language-flag { width:46px; height:32px; }
+    .oe-language-choice-text strong { font-size:17px; }
+    .pixel-nav { gap:5px; padding-left:6px; padding-right:6px; }
+    .pixel-nav button { padding-left:2px; padding-right:2px; font-size:8px; }
+}
+.world-chooser .world-header { background-image:linear-gradient(180deg,#b8d9ef 0%,#dcebf4 70%,#afc88c 70%,#85a66d 100%); }

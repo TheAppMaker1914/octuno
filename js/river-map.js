@@ -1705,6 +1705,7 @@ function renderRiverDecorations(map, path, length, width, height, locations, lan
             }
 
             if (!preview) saveRiver(id);
+            window.OctunoBeta?.riverWelcome(river,preview);
             refreshChoices();
             closeChooser();
 

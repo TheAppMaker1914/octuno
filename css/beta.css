@@ -1,0 +1,71 @@
+/* Nieuwe beta-schermen, gebaseerd op de bestaande Octuno-huisstijl. */
+.beta-panel,.beta-extra,.beta-intro {min-width:0;overflow-wrap:anywhere}
+.beta-panel h3 {color:var(--octuno-brown);margin:14px 0 10px}
+.beta-panel label,.beta-intro label {display:block;font-weight:bold;margin:12px 0 6px}
+.beta-panel input:not([type=checkbox]),.beta-panel textarea,.beta-panel select,.beta-intro select {box-sizing:border-box;width:100%;max-width:100%;font:16px/1.5 Arial,sans-serif;padding:10px;border:2px solid #bd9863;border-radius:4px;background:#fffdf5;color:var(--dark)}
+.beta-panel textarea {resize:vertical;min-height:110px}
+.beta-panel button,.beta-intro select {min-height:46px}
+.beta-panel button:focus-visible,.beta-panel input:focus-visible,.beta-panel textarea:focus-visible,.beta-panel select:focus-visible,.beta-intro select:focus-visible {outline:3px solid #173c59;outline-offset:2px}
+.beta-panel hr {border:none;border-top:2px solid #d6ba88;margin:22px 0}
+.beta-panel p,.beta-intro p {line-height:1.55}
+.beta-small {font-size:13px;color:#684c33;line-height:1.5}
+.beta-warning,.beta-status {color:#82471d;font-size:14px}
+.beta-intro {padding-bottom:18px;border-bottom:3px dashed #c6a674;margin-bottom:24px}
+.beta-steps {padding-left:24px;line-height:1.6}
+.beta-steps li {padding-left:3px;margin:6px 0}
+.beta-guide {display:flex;align-items:center;gap:12px;min-width:0;margin:12px 0 18px}
+.beta-guide-mascot {width:86px;height:86px;object-fit:contain;flex:0 0 86px;image-rendering:pixelated}
+.beta-bubble {min-width:0;flex:1;background:#fffdf5;border:2px solid var(--octuno-brown);border-radius:5px;padding:12px;box-shadow:0 3px 0 #c6a674}
+.beta-bubble strong {color:#795024;font-size:14px}
+.beta-bubble p {margin:4px 0!important;line-height:1.45;font-size:15px}
+.beta-bubble h2 {margin:0 0 8px;line-height:1.6}
+.beta-intro .beta-guide-mascot {width:118px;height:118px;flex-basis:118px}
+.beta-stat-row {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.beta-stat {text-align:center;background:#fffdf5;border:2px solid #c6a674;border-radius:4px;padding:13px 3px}
+.beta-stat strong {display:block;font:18px/1.6 "Press Start 2P",monospace;color:#59351d}
+.beta-stat span {font-size:12px}
+.beta-panel progress {appearance:none;width:100%;height:13px;margin:9px 0 0;background:#e0cba3;border:2px solid #8b623b;border-radius:3px;overflow:hidden}
+.beta-panel progress::-webkit-progress-bar {background:#e0cba3}
+.beta-panel progress::-webkit-progress-value {background:#429e40}
+.beta-panel progress::-moz-progress-bar {background:#429e40}
+.beta-shortcuts {display:grid;gap:12px}
+.beta-shortcut {display:flex;text-align:left;align-items:center;gap:12px;width:100%;padding:12px;background:#fff7e2!important;color:var(--dark)!important}
+.beta-shortcut img {width:42px;height:42px;object-fit:contain;image-rendering:pixelated;flex-shrink:0}
+.beta-shortcut small {display:block;font-weight:normal;font-size:12px;margin-top:3px}
+.beta-medal-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+.beta-medal {display:flex;align-items:center;gap:10px;background:#f8e7c2;border:2px solid #c6a674;padding:12px;border-radius:4px}
+.beta-medal.earned {background:#e5efcc;border-color:#77a653}
+.beta-medal img {width:42px;height:42px;object-fit:contain;image-rendering:pixelated;flex-shrink:0}
+.beta-medal p {margin:3px 0}
+.beta-medal-status {font-size:12px;font-weight:bold;color:#65523c}
+.beta-medal.earned .beta-medal-status {color:#205525}
+.beta-word {background:#fffdf5;border:1px solid #c6a674;border-left:4px solid #9a7242;border-radius:4px;margin:10px 0;padding:12px}
+.beta-word strong {font-size:19px;color:#59351d}
+.beta-word p {margin:3px 0}
+.beta-pron {font-size:14px;color:#825326}
+.beta-back {margin-bottom:14px}
+.beta-backup-actions {display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+.beta-backup-actions button {flex:1}
+.beta-toggle {display:flex!important;align-items:center;gap:12px;line-height:1.5}
+.beta-toggle input {width:24px;height:24px;flex-shrink:0;accent-color:#328b38}
+#betaReviewHost button,#betaReviewHost input,#betaReviewHost textarea {box-sizing:border-box;font:16px/1.35 Arial,sans-serif}
+#betaReviewHost [hidden] {display:none!important}
+#betaReviewHost button[aria-pressed=true] {background:#e0c58a;color:#382719;outline:2px solid #674323}
+#betaReviewHost .oe-match,#betaReviewHost .oe-tile {overflow-wrap:anywhere;max-width:100%;padding:8px 7px}
+#betaReviewHost .oe-match {width:100%}
+#betaReviewHost .oe-question {white-space:pre-line}
+#homeCourseButton {margin-top:12px}
+#betaHomeStats h3,#betaProgressStats h3 {margin-top:0}
+@media(max-width:500px){
+    .beta-panel {padding:18px 14px}
+    .beta-guide-mascot {width:62px;height:62px;flex-basis:62px}
+    .beta-guide {gap:8px}
+    .beta-intro .beta-guide-mascot {width:78px;height:78px;flex-basis:78px}
+    .beta-bubble {padding:9px}
+    .beta-bubble p {font-size:14px}
+    .beta-stat strong {font-size:15px}
+    .beta-stat span {font-size:11px}
+    .beta-medal-grid {grid-template-columns:1fr}
+}
+/* Nieuwe schermen volgen de leesmodus, zonder vaste balk over invoer. */
+.beta-extra {scroll-margin-top:12px}

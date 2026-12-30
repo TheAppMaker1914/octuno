@@ -2,11 +2,8 @@
 // OCTUNO - ONTWIKKELAARSMODUS
 // ========================================
 
-const OCTUNO_TEST_PASSWORD = "BartLiktKont";
-
-const OCTUNO_TEST_MODE =
-    new URLSearchParams(window.location.search).get("test") === "1" &&
-    window.prompt("Voer het ontwikkelaarswachtwoord in:") === OCTUNO_TEST_PASSWORD;
+// Alleen de geautomatiseerde testfixture kan deze constante vervangen.
+const OCTUNO_TEST_MODE = false;
 const lessons = window.lessons;
 
 const courses = window.OctunoCourses;
@@ -455,7 +452,7 @@ function isUnlocked(index) {
 // ========================================
 
 function showPage(page) {
-    const pages = ["home", "course", "progress", "lessonPage", "languages"];
+    const pages = ["home", "course", "progress", "lessonPage", "languages", "dictionary", "practice", "settings"];
     if(!pages.includes(page))return;
 
     if (activeAppPage === "course" && page !== "course") {
@@ -463,7 +460,7 @@ function showPage(page) {
     }
     activeAppPage = page;
     updateLanguageHeader(page);
-    document.body.classList.toggle("oe-in-lesson", page === "lessonPage");
+    document.body.classList.toggle("oe-in-lesson", page === "lessonPage" || page === "practice" || page === "settings" || page === "dictionary");
 
     pages.forEach(id => {
         const element = document.getElementById(id);
@@ -473,7 +470,7 @@ function showPage(page) {
     });
 
     // Actieve menuknop markeren
-    const activePage = page === "lessonPage" ? "course" : page;
+    const activePage = page === "lessonPage" ? "course" : ["dictionary","practice","settings"].includes(page)?"home":page;
 
     document.querySelectorAll(".pixel-nav button").forEach(button => {
         const isActive = button.getAttribute("onclick") ===
@@ -487,6 +484,8 @@ function showPage(page) {
     if (page === "progress") {
         renderProgress();
     }
+
+    window.OctunoBeta.page(page);
 
     if (page === "course") {
         renderLessons();
@@ -716,10 +715,14 @@ function openLesson(index) {
     const next = getNextLessonIndex(index);
     const lessonLanguage=activeLanguage, lessonId=lesson.id;
     showPage("lessonPage");
+    window.OctunoBeta.refreshGuide("betaLessonGuide",window.OctunoBeta.lessonMessage(lesson));
     window.OctunoLessons.mount({
         lesson, threshold: PASS_PERCENT,
         host: document.getElementById("lessonEngine"), theory,
         onPass: () => {if(activeLanguage===lessonLanguage&&lessons[index]?.id===lessonId)completeCurrentLesson(index);},
+        onPractice: result => {if(activeAppPage==="lessonPage"&&activeLanguage===lessonLanguage&&currentLesson===index)window.OctunoBeta.track(lessonLanguage,lessonId,"practice",result);},
+        onResult: (result,results) => {if(activeAppPage==="lessonPage"&&activeLanguage===lessonLanguage&&currentLesson===index)window.OctunoBeta.recordResult(lessonLanguage,lessonId,result,results);},
+        guide: message => window.OctunoBeta.guide(message),
         onRetry: () => {if(activeLanguage===lessonLanguage&&lessons[index]?.id===lessonId)openLesson(index);},
         onNext: () => {if(activeLanguage===lessonLanguage&&lessons[index]?.id===lessonId)goToNextLesson();},
         onBack: backToCourse,

@@ -1,7 +1,8 @@
-# Octuno 2.0 – testversie 14 (compactere eindsteden)
+# Octuno 2.0 – beta 1
 
-Deze versie is bedoeld voor het testen van het nieuwe lessysteem. Geen XP,
-levens, beloningen, luisteropdrachten of uitspraakherkenning toegevoegd.
+Zie README-BETA1.txt voor de nieuwe functies en update-instructies. De historische testversies hieronder beschrijven de behouden lesinhoud en rivierkaarten.
+
+Deze versie is bedoeld voor besloten bètatests. De nieuwe medailles, leersessies, het woordenboek en fouten oefenen werken lokaal.
 De rivieren, Italiaanse afbeeldingen, les-ID's en ondertekenworkflow zijn behouden.
 Alle zeven taalwerelden hebben hun eigen afbeeldingen en complete cursusroutes.
 
@@ -17,9 +18,7 @@ Alle zeven taalwerelden hebben hun eigen afbeeldingen en complete cursusroutes.
 
 Dit verandert de bestaande GitHub-site niet en verwijdert geen opgeslagen
 voortgang. Een lokaal geopende kopie heeft meestal een aparte browseropslag.
-De bestaande optionele ontwikkelaarsmodus werkt nog met dezelfde testparameter
-en het bestaande wachtwoord. In die modus worden resultaten niet meer
-opgeslagen in de echte cursusvoortgang.
+De ontwikkelaarsmodus is in beta 1 uit de openbare app verwijderd. Alleen de geautomatiseerde Node-testfixture kan alle lessen vrijspelen; in die testomgeving wordt geen echte voortgang opgeslagen.
 
 ## Wat nieuw is in testversie 14
 

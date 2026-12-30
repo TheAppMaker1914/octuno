@@ -13,16 +13,14 @@ const init = (initial = [], testMode = false, extraStorage = {}) => {
     const {document,ids} = createDOM(html);
     const store = new Map([["octuno_it_progress_v1",JSON.stringify(initial)],...Object.entries(extraStorage)]);
     const errors = [];
-    // Gebruik dezelfde ontwikkelaarsmodus als de aangeleverde app, zonder
-    // wachtwoord in de testbestanden vast te leggen.
-    const password = read("js/app.js").match(/OCTUNO_TEST_PASSWORD = "([^"]+)"/)[1];
+    // Alleen in de Node-fixture kunnen alle lessen vrij worden gespeeld.
     const c = vm.createContext({document,URLSearchParams,console:{...console,error:e=>errors.push(String(e))},
         localStorage:{getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)},
         location:{search:testMode?"?test=1":"",href:"file:///octuno/index.html"},
-        prompt:()=>password,scrollTo(){},scrollY:0, requestAnimationFrame:cb=>cb(),
+        prompt:()=>"",scrollTo(){},scrollY:0, requestAnimationFrame:cb=>cb(),
         alert:s=>errors.push(s),setTimeout});
     c.window = c;
-    for(const f of scripts.filter(f=>!f.includes("river-map.js"))) vm.runInContext(read(f),c,{filename:f});
+    for(const f of scripts.filter(f=>!f.includes("river-map.js"))) vm.runInContext(f==="js/app.js"&&testMode?read(f).replace("const OCTUNO_TEST_MODE = false;","const OCTUNO_TEST_MODE = true;"):read(f),c,{filename:f});
     const get = source=>vm.runInContext(source,c);
     const E = c.OctunoLessons, lessons=get("lessons");
     const host=ids.get("lessonEngine");
@@ -1118,4 +1116,109 @@ test("20 unieke eindstad-PNG's hebben twee getekende oevers en een volledig tran
     assert.equal(crc.size,20);
     assert.equal(art.get("en","basic").openCanal,false);
     assert.equal(art.get("it","basic"),null);
+});
+
+test("beta: eerste bezoek, dagdoel, streak met gister/onderbreking en taalwissel",()=>{
+    const a=init(),B=a.c.OctunoBeta;
+    assert.equal(a.ids.get("betaIntro").classList.contains("hidden"),false);
+    B.changeGoal(2);
+    a.c.selectLanguage("it");
+    a.c.showPage("languages");
+    assert.equal(a.ids.get("betaIntro").classList.contains("hidden"),true);
+    assert.deepEqual(JSON.parse(JSON.stringify(B.statistics({"2026-12-27":1,"2026-12-28":2,"2026-12-29":1},"2026-12-30"))),{today:0,current:3,longest:3,learnedDays:3});
+    assert.equal(B.statistics({"2026-12-27":1,"2026-12-28":1},"2026-12-30").current,0);
+    assert.equal(B.statistics({"2026-12-29":1,"2026-12-30":1,"2026-12-31":1},"2026-12-30").current,2);
+    B.recordDay(new Date(2026,11,30));B.recordDay(new Date(2026,11,30));
+    a.c.selectLanguage("en");
+    const saved=JSON.parse(a.store.get("octuno_beta_v1"));
+    assert.equal(saved.goal,2);assert.equal(saved.days["2026-12-30"],2);
+    assert.deepEqual(a.errors,[]);
+});
+
+test("beta: woordenboek gebruikt alleen behaalde gewone lessen en bronuitspraak, voor alle zeven talen",()=>{
+    const a=init();
+    for(const lang of ["it","en","de","fr","es","pt","sv"]){
+        a.c.selectLanguage(lang);
+        assert.equal(a.c.OctunoBeta.activeVocabulary().length,0,lang);
+        a.get("completedLessons=[0]");
+        const items=a.c.OctunoBeta.activeVocabulary();
+        assert.ok(items.length>8,lang);
+        assert.ok(items.some(w=>w.pronunciations.length),lang);
+        assert.ok(items.every(w=>w.lessons.length===1&&w.lessons[0]===a.lessons[0].title),lang);
+        a.c.showPage("dictionary");
+        assert.ok(a.ids.get("betaWordList").textContent.includes(items[0].target));
+        a.ids.get("betaWordSearch").value="zzzz geen woord";
+        a.ids.get("betaWordSearch").oninput();
+        assert.ok(a.ids.get("betaWordList").textContent.includes("Geen woorden"));
+    }
+    assert.deepEqual(a.errors,[]);
+});
+
+test("beta: echte les registreert oefenfout en eindtoets pas bij resultaat; herhaling ruimt fout op",()=>{
+    const a=init(),B=a.c.OctunoBeta;
+    const {practice,exam}=a.E.adapt(a.lessons[0]);
+    a.c.openLesson(0);a.click("Start oefenen");
+    a.feed(practice[0],true);
+    assert.equal(B.pending().length,1);
+    for(const q of practice.slice(1))a.feed(q);
+    a.click("Start eindtoets");
+    a.feed(exam[0],true);
+    assert.equal(B.pending().length,1,"toets geeft nog geen fouten prijs");
+    for(const q of exam.slice(1))a.feed(q);
+    assert.equal(B.pending().length,2);
+    assert.ok(JSON.parse(a.store.get("octuno_it_progress_v1")).includes("it-001"));
+    assert.equal(Object.values(JSON.parse(a.store.get("octuno_beta_v1")).days)[0],1);
+    const before=a.store.get("octuno_it_progress_v1");
+    a.c.selectLanguage("en");assert.equal(B.pending().length,0);
+    a.c.selectLanguage("it");assert.equal(B.pending().length,2);
+    // Herstel beide eerder gemaakte fouten met volledige punten.
+    for(const item of B.pending()){
+        const result=a.E.evaluate(item.q,answer(item.q));
+        B.track("it",item.ref.lesson,item.ref.stage,{...result,question:item.q});
+    }
+    assert.equal(B.pending().length,0);
+    assert.equal(a.store.get("octuno_it_progress_v1"),before);
+    assert.deepEqual(a.errors,[]);
+});
+
+test("beta: foutenherhaling via echte knoppen, doel telt, voortgang blijft gelijk",()=>{
+    const a=init(),B=a.c.OctunoBeta,lesson=a.lessons[0];
+    const q=lesson.engine.practice.find(q=>q.type==="choice");
+    B.track("it",lesson.id,"practice",{question:q,earned:0,total:1});
+    a.c.showPage("practice");
+    const host=a.ids.get("betaReviewHost");
+    const click=label=>{
+        const button=host.querySelectorAll("button").find(b=>b.textContent===label&&!b.disabled&&!b.hidden);
+        assert.ok(button,label);button.click();
+    };
+    click("Start herhaling (1 opdracht)");
+    click(q.options[q.correctIndex]);click("Controleer antwoord");
+    assert.equal(B.pending().length,0);
+    click("Bekijk resultaat");
+    assert.ok(host.textContent.includes("1 van 1"));
+    assert.equal(Object.values(JSON.parse(a.store.get("octuno_beta_v1")).days)[0],1);
+    assert.deepEqual(JSON.parse(a.store.get("octuno_it_progress_v1")),[]);
+    assert.deepEqual(a.errors,[]);
+});
+
+test("beta: back-up samenvoegen over talen, beschadigde import wijzigt niets en testmodus blijft privé",()=>{
+    const a=init(["it-001"]),B=a.c.OctunoBeta;
+    a.c.selectLanguage("en");
+    const q=a.lessons[0].engine.practice[0];
+    B.track("en",a.lessons[0].id,"practice",{question:q,earned:0,total:1});
+    B.changeGoal(3);B.recordDay(new Date(2026,11,30));
+    const backup=B.exportData();
+    const b=init(["it-002"],false,{"octuno_active_language_v1":"de"});
+    b.c.OctunoBeta.importData(backup);
+    assert.deepEqual(JSON.parse(b.store.get("octuno_it_progress_v1")),["it-002","it-001"]);
+    b.c.selectLanguage("en");assert.equal(b.c.OctunoBeta.pending().length,1);
+    const old=b.store.get("octuno_beta_v1");
+    const bad=JSON.parse(backup);bad.progress.fr=["foute-id"];
+    assert.throws(()=>b.c.OctunoBeta.importData(JSON.stringify(bad)));
+    assert.equal(b.store.get("octuno_beta_v1"),old);
+    b.c.OctunoBeta.importData(backup);assert.equal(JSON.parse(b.store.get("octuno_beta_v1")).days["2026-12-30"],1);
+    const t=init([],true);t.c.OctunoBeta.recordDay();t.c.OctunoBeta.track("it","it-001","practice",{question:t.lessons[0].engine.practice[0],earned:0,total:1});
+    assert.equal(t.store.has("octuno_beta_v1"),false);
+    assert.ok(read("js/app.js").includes("const OCTUNO_TEST_MODE = false;"));
+    assert.ok(!read("js/app.js").includes("OCTUNO_TEST_PASSWORD"));
 });

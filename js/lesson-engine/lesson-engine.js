@@ -6,7 +6,7 @@
         translation: "Vertalen", fill: "Ontbrekend woord", correction: "Verbeter de fout",
         conjugation: "Werkwoord vervoegen", dialogue: "Gesprek"
     };
-    function mount({ lesson, threshold, host, theory, onPass, onRetry, onNext, onBack, nextLabel }) {
+    function mount({ lesson, threshold, host, theory, onPass, onRetry, onNext, onBack, nextLabel, onPractice, onResult, guide }) {
         const el = E.el, button = E.button;
         host.replaceChildren();
         let session;
@@ -48,7 +48,11 @@
                     }, "secondary oe-primary"));
             } else if (session.phase === "result") {
                 const result = session.score;
-                if (result.passed && !saved) { saved = true; onPass(result); }
+                if (!saved) {
+                    saved = true;
+                    if (result.passed) onPass(result);
+                    onResult?.(result,session.results);
+                }
                 heading(result.passed ? "Les behaald!" : "Nog even oefenen",
                     result.passed ? "Je hebt de benodigde score gehaald." :
                     "Je hebt minimaal " + threshold + "% nodig. Je eerdere voortgang blijft behouden.");
@@ -56,6 +60,11 @@
                 scoreBox.append(el("strong", result.percent.toLocaleString("nl-NL") + "%"),
                     el("span", format(result.earned) + " van " + format(result.total) + " punten"));
                 host.append(scoreBox);
+                if(guide)host.append(guide(result.passed
+                    ? lesson.isRiverFinal ? "Hoera! Je hebt de eindstad bereikt en deze rivier voltooid!"
+                    : result.percent===100 ? "Wauw, helemaal foutloos! Daar mag je trots op zijn."
+                    : "Goed gedaan! Je bent weer een stap verder op onze rivier."
+                    : "Geef niet op! Bekijk je antwoorden en oefen de lastige opdrachten nog eens."));
                 const review = el("div", undefined, "oe-review");
                 review.append(el("h3", "Je antwoorden"));
                 const wrong = session.results.filter(r => r.earned < r.total);
@@ -117,6 +126,8 @@
                     bar.value = session.index + 1;
                     work.querySelectorAll("button,input,textarea").forEach(n => n.disabled = true);
                     if (practicing) {
+                        onPractice?.(r);
+                        if(guide)feedback.append(guide(r.earned===r.total?"Helemaal goed!":r.typo?"Bijna! Let nog even op de spelling.":"Dat geeft niet. Kijk naar het juiste antwoord en probeer het straks opnieuw."));
                         feedback.classList.add(r.earned === r.total ? "oe-good" : r.typo ? "oe-typo" : "oe-bad");
                         feedback.append(el("strong", r.earned === r.total ? "Goed gedaan!" : r.typo ? "Bijna goed! Kleine typfout." : "Nog niet helemaal goed."),
                             el("p", "Juiste antwoord(en): " + r.expected, "oe-multiline"));
